@@ -11,6 +11,7 @@ import '../../database/archivio_locale.dart';
 import '../../database/converter.dart';
 import '../../utils/immagini_esercizi.dart';
 import '../../stato/fornitori.dart';
+import '../../ui/app_ui.dart';
 import '../../utils/navigazione.dart';
 import 'pagina_esercizi.dart';
 
@@ -90,121 +91,137 @@ class _PaginaEditorEsercizioState extends ConsumerState<PaginaEditorEsercizio> {
         : 'Modifica esercizio';
     return Scaffold(
       appBar: AppBar(title: Text(titolo)),
-      body: _caricamento
-          ? const Center(child: CircularProgressIndicator())
-          : Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
-                children: [
-                  TextFormField(
-                    controller: _nomeController,
-                    decoration: const InputDecoration(labelText: 'Nome'),
-                    validator: (valore) => valore == null || valore.isEmpty
-                        ? 'Inserisci un nome'
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _descrizioneController,
-                    decoration: const InputDecoration(labelText: 'Descrizione'),
-                    maxLines: 3,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _muscoloController,
-                    decoration: const InputDecoration(labelText: 'Muscolo target'),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<Attrezzo>(
-                    value: _attrezzo,
-                    decoration: const InputDecoration(labelText: 'Attrezzo'),
-                    items: Attrezzo.values
-                        .map(
-                          (attrezzo) => DropdownMenuItem(
-                            value: attrezzo,
-                            child: Text(attrezzo.etichetta),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (valore) {
-                      if (valore != null) setState(() => _attrezzo = valore);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<GruppoMuscolare>(
-                    value: _gruppo,
-                    decoration:
-                        const InputDecoration(labelText: 'Gruppo muscolare'),
-                    items: GruppoMuscolare.values
-                        .map(
-                          (gruppo) => DropdownMenuItem(
-                            value: gruppo,
-                            child: Text(gruppo.etichetta),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (valore) {
-                      if (valore != null) setState(() => _gruppo = valore);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
+      body: Stack(
+        children: [
+          const GymBackground(),
+          _caricamento
+              ? const Center(child: CircularProgressIndicator())
+              : Form(
+                  key: _formKey,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
                     children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _pesoController,
-                          decoration:
-                              const InputDecoration(labelText: 'Peso target'),
-                          keyboardType: TextInputType.number,
+                      AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SectionHeader(title: 'Dettagli esercizio'),
+                            const SizedBox(height: AppSpacing.lg),
+                            TextFormField(
+                              controller: _nomeController,
+                              decoration: const InputDecoration(labelText: 'Nome'),
+                              validator: (valore) => valore == null || valore.isEmpty
+                                  ? 'Inserisci un nome'
+                                  : null,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _descrizioneController,
+                              decoration: const InputDecoration(labelText: 'Descrizione'),
+                              maxLines: 3,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _muscoloController,
+                              decoration: const InputDecoration(labelText: 'Muscolo target'),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            DropdownButtonFormField<Attrezzo>(
+                              value: _attrezzo,
+                              decoration: const InputDecoration(labelText: 'Attrezzo'),
+                              items: Attrezzo.values
+                                  .map(
+                                    (attrezzo) => DropdownMenuItem(
+                                      value: attrezzo,
+                                      child: Text(attrezzo.etichetta),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (valore) {
+                                if (valore != null) setState(() => _attrezzo = valore);
+                              },
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            DropdownButtonFormField<GruppoMuscolare>(
+                              value: _gruppo,
+                              decoration:
+                                  const InputDecoration(labelText: 'Gruppo muscolare'),
+                              items: GruppoMuscolare.values
+                                  .map(
+                                    (gruppo) => DropdownMenuItem(
+                                      value: gruppo,
+                                      child: Text(gruppo.etichetta),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (valore) {
+                                if (valore != null) setState(() => _gruppo = valore);
+                              },
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _pesoController,
+                                    decoration:
+                                        const InputDecoration(labelText: 'Peso target'),
+                                    keyboardType: TextInputType.number,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _durataController,
+                                    decoration:
+                                        const InputDecoration(labelText: 'Durata (min)'),
+                                    keyboardType: TextInputType.number,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _recuperoController,
+                              decoration: const InputDecoration(
+                                labelText: 'Recupero consigliato (sec)',
+                              ),
+                              keyboardType: TextInputType.number,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _intensitaController,
+                              decoration: const InputDecoration(labelText: 'Intensità'),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _obiettiviController,
+                              decoration: const InputDecoration(labelText: 'Obiettivi'),
+                              maxLines: 2,
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _durataController,
-                          decoration:
-                              const InputDecoration(labelText: 'Durata (min)'),
-                          keyboardType: TextInputType.number,
-                        ),
+                      const SizedBox(height: AppSpacing.md),
+                      _SezioneImmagineEsercizio(
+                        percorsoImmagine: _percorsoImmagine,
+                        nomeEsercizio: _nomeController.text,
+                        onSelezionaGalleria: _selezionaImmagineDaGalleria,
+                        onScattaFoto: _scattaFoto,
+                        onRimuovi: _rimuoviImmagine,
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      AppGradientButton(
+                        label: 'Salva esercizio',
+                        icon: Icons.check_rounded,
+                        expand: true,
+                        onPressed: () => _salvaEsercizio(context),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _recuperoController,
-                    decoration: const InputDecoration(
-                      labelText: 'Recupero consigliato (sec)',
-                    ),
-                    keyboardType: TextInputType.number,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _intensitaController,
-                    decoration: const InputDecoration(labelText: 'Intensità'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _obiettiviController,
-                    decoration: const InputDecoration(labelText: 'Obiettivi'),
-                    maxLines: 2,
-                  ),
-                  const SizedBox(height: 12),
-                  _SezioneImmagineEsercizio(
-                    percorsoImmagine: _percorsoImmagine,
-                    nomeEsercizio: _nomeController.text,
-                    onSelezionaGalleria: _selezionaImmagineDaGalleria,
-                    onScattaFoto: _scattaFoto,
-                    onRimuovi: _rimuoviImmagine,
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: () => _salvaEsercizio(context),
-                    child: const Text('Salva esercizio'),
-                  ),
-                ],
-              ),
-            ),
+                ),
+        ],
+      ),
     );
   }
 
@@ -363,25 +380,17 @@ class _SezioneImmagineEsercizio extends StatelessWidget {
             errorBuilder: (context, error, stack) => fallback(),
           );
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+    return AppCard(
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Immagine esercizio',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
+            const SectionHeader(title: 'Immagine esercizio'),
+            const SizedBox(height: AppSpacing.md),
             ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: immagine,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             Row(
               children: [
                 Expanded(
@@ -411,7 +420,6 @@ class _SezioneImmagineEsercizio extends StatelessWidget {
             ],
           ],
         ),
-      ),
     );
   }
 }

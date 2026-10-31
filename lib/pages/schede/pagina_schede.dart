@@ -42,72 +42,22 @@ class _PaginaSchedeState extends ConsumerState<PaginaSchede>
     return Scaffold(
       body: Stack(
         children: [
-          const _SchedeBackground(),
+          const GymBackground(),
           NestedScrollView(
             headerSliverBuilder: (context, innerBoxIsScrolled) => [
               SliverAppBar(
                 pinned: true,
-                floating: false,
                 elevation: 0,
-                scrolledUnderElevation: 0,
-                backgroundColor: Colors.transparent,
+                scrolledUnderElevation: 2,
+                backgroundColor: c.surface.withOpacity(0.96),
                 surfaceTintColor: Colors.transparent,
-                expandedHeight: 148,
-                flexibleSpace: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.parallax,
-                  background: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 6),
-                          Text(
-                            'Schede',
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.4,
-                              color: c.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Consulta le schede assegnate e i modelli.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: c.onSurface.withOpacity(0.72),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                leading: const Padding(
+                  padding: EdgeInsets.only(left: 8),
+                  child: _BackChipSchede(),
                 ),
-                bottom: PreferredSize(
-                  preferredSize: const Size.fromHeight(48),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: TabBar(
-                      controller: _tabController,
-                      isScrollable: true,
-                      tabAlignment: TabAlignment.start,
-                      indicatorColor: c.primary,
-                      indicatorWeight: 2.5,
-                      labelColor: c.onSurface,
-                      unselectedLabelColor: c.onSurface.withOpacity(0.50),
-                      labelStyle: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                      dividerColor: c.outline.withOpacity(0.4),
-                      tabs: const [
-                        Tab(text: 'Le mie schede'),
-                        Tab(text: 'Modelli'),
-                      ],
-                    ),
-                  ),
-                ),
+                leadingWidth: 56,
+                titleSpacing: 4,
+                title: const Text('Schede'),
                 actions: [
                   IconButton(
                     onPressed: () {
@@ -119,6 +69,73 @@ class _PaginaSchedeState extends ConsumerState<PaginaSchede>
                   ),
                   const SizedBox(width: 6),
                 ],
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Le tue schede',
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.4,
+                          color: c.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Consulta le schede assegnate e i modelli.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: c.onSurface.withOpacity(0.72),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.sm),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: c.surfaceVariant.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      isScrollable: false,
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicator: BoxDecoration(
+                        color: c.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: c.shadow.withOpacity(0.08),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      dividerColor: Colors.transparent,
+                      splashBorderRadius: BorderRadius.circular(12),
+                      labelColor: c.onSurface,
+                      unselectedLabelColor: c.onSurface.withOpacity(0.55),
+                      labelStyle: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                      tabs: const [
+                        Tab(height: 42, text: 'Le mie schede'),
+                        Tab(height: 42, text: 'Modelli'),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
             body: TabBarView(
@@ -413,86 +430,24 @@ class _TabModelli extends ConsumerWidget {
 
 // ─── Shared widgets ───────────────────────────────────────────────────────────
 
-class _SchedeBackground extends StatelessWidget {
-  const _SchedeBackground();
+class _BackChipSchede extends StatelessWidget {
+  const _BackChipSchede();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final c = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final base = Color.alphaBlend(
-      Colors.white.withOpacity(isDark ? 0.02 : 0.00),
-      c.background,
-    );
-    final tintTop =
-        Color.alphaBlend(c.primary.withOpacity(isDark ? 0.08 : 0.05), base);
-    final tintBottom =
-        Color.alphaBlend(c.secondary.withOpacity(isDark ? 0.06 : 0.04), base);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [tintTop, base, tintBottom],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
-      child: Stack(
-        children: [
-          _GlowBlob(
-            alignment: const Alignment(-0.95, -0.85),
-            color: c.primary,
-            size: isDark ? 340 : 360,
-            opacity: isDark ? 0.10 : 0.07,
-          ),
-          _GlowBlob(
-            alignment: const Alignment(0.95, -0.65),
-            color: c.secondary,
-            size: isDark ? 300 : 320,
-            opacity: isDark ? 0.09 : 0.06,
-          ),
-          _GlowBlob(
-            alignment: const Alignment(0.10, 1.05),
-            color: c.tertiary,
-            size: isDark ? 400 : 420,
-            opacity: isDark ? 0.08 : 0.05,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GlowBlob extends StatelessWidget {
-  const _GlowBlob({
-    required this.alignment,
-    required this.color,
-    required this.size,
-    required this.opacity,
-  });
-
-  final Alignment alignment;
-  final Color color;
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [color.withOpacity(opacity), color.withOpacity(0.0)],
-              stops: const [0.0, 1.0],
-            ),
-          ),
+    final c = Theme.of(context).colorScheme;
+    if (!Navigator.of(context).canPop()) return const SizedBox.shrink();
+    return Material(
+      color: c.surfaceVariant.withOpacity(0.7),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => Navigator.of(context).maybePop(),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(Icons.arrow_back_rounded,
+              size: 20, color: c.onSurface.withOpacity(0.85)),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:table_calendar/table_calendar.dart';
 import '../../database/archivio_locale.dart';
 import '../../models/workout_remoto.dart';
 import '../../stato/fornitori.dart';
+import '../../ui/app_ui.dart';
 
 class PaginaCalendarioAllenamenti extends ConsumerStatefulWidget {
   const PaginaCalendarioAllenamenti({super.key});
@@ -52,7 +53,10 @@ class _PaginaCalendarioAllenamentiState
             ),
         ],
       ),
-      body: StreamBuilder<List<SessioneCalendario>>(
+      body: Stack(
+        children: [
+          const GymBackground(),
+          StreamBuilder<List<SessioneCalendario>>(
         stream: archivio.guardaSessioniCompletate(idUtente),
         builder: (context, snapshot) {
           final sessioniLocali = snapshot.data ?? [];
@@ -84,14 +88,8 @@ class _PaginaCalendarioAllenamentiState
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              Container(
+              AppCard(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: colori.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border:
-                      Border.all(color: colori.primary.withOpacity(0.2)),
-                ),
                 child: TableCalendar<Object>(
                   firstDay: DateTime.utc(2020, 1, 1),
                   lastDay: DateTime.utc(2035, 12, 31),
@@ -192,6 +190,8 @@ class _PaginaCalendarioAllenamentiState
             ],
           );
         },
+          ),
+        ],
       ),
     );
   }

@@ -18,7 +18,10 @@ class PaginaProfilo extends ConsumerWidget {
         title: const Text('Profilo utente'),
         leading: const BackButton(),
       ),
-      body: Padding(
+      body: Stack(
+        children: [
+          const GymBackground(),
+          Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: utente == null
             ? const Center(child: CircularProgressIndicator())
@@ -26,12 +29,18 @@ class PaginaProfilo extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppCard(
+                    gradient: LinearGradient(
+                      colors: [c.primary, const Color(0xFF2563EB)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    outlined: false,
                     child: Row(
                       children: [
                         CircleAvatar(
                           radius: 28,
-                          backgroundColor: c.primary.withOpacity(0.15),
-                          child: Icon(Icons.person, color: c.primary, size: 28),
+                          backgroundColor: Colors.white.withOpacity(0.18),
+                          child: const Icon(Icons.person, color: Colors.white, size: 28),
                         ),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
@@ -41,6 +50,7 @@ class PaginaProfilo extends ConsumerWidget {
                               Text(
                                 utente.nome,
                                 style: theme.textTheme.titleMedium?.copyWith(
+                                  color: Colors.white,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -49,7 +59,7 @@ class PaginaProfilo extends ConsumerWidget {
                                 Text(
                                   utente.email!,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: c.onSurface.withOpacity(0.7),
+                                    color: Colors.white.withOpacity(0.80),
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -86,6 +96,8 @@ class PaginaProfilo extends ConsumerWidget {
                   ),
                 ],
               ),
+          ),
+        ],
       ),
     );
   }

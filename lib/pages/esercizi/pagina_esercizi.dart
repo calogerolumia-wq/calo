@@ -74,57 +74,59 @@ class _PaginaEserciziState extends ConsumerState<PaginaEsercizi> {
     return Scaffold(
       body: Stack(
         children: [
-          const _EserciziBackground(),
+          const GymBackground(),
           CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
               SliverAppBar(
                 pinned: true,
                 elevation: 0,
-                scrolledUnderElevation: 0,
-                backgroundColor: Colors.transparent,
+                scrolledUnderElevation: 2,
+                backgroundColor: c.surface.withOpacity(0.96),
                 surfaceTintColor: Colors.transparent,
-                expandedHeight: 168,
-                flexibleSpace: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.parallax,
-                  background: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        AppSpacing.md,
-                        AppSpacing.lg,
-                        AppSpacing.md,
+                leading: const Padding(
+                  padding: EdgeInsets.only(left: 8),
+                  child: _BackChipEsercizi(),
+                ),
+                leadingWidth: 56,
+                titleSpacing: 4,
+                title: const Text('Esercizi'),
+              ),
+
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Catalogo esercizi',
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: c.onSurface,
+                          letterSpacing: -0.4,
+                        ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 6),
-                          Text(
-                            'Esercizi',
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              color: c.onSurface,
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Sfoglia il catalogo esercizi.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: c.onSurface
-                                  .withOpacity(isDark ? 0.72 : 0.70),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          _SearchField(
-                            controller: _ricercaController,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ],
+                      const SizedBox(height: 6),
+                      Text(
+                        'Sfoglia il catalogo esercizi.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: c.onSurface
+                              .withOpacity(isDark ? 0.72 : 0.70),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: AppSpacing.md),
+                      _SearchField(
+                        controller: _ricercaController,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -281,97 +283,24 @@ class _PaginaEserciziState extends ConsumerState<PaginaEsercizi> {
   }
 }
 
-class _EserciziBackground extends StatelessWidget {
-  const _EserciziBackground();
+class _BackChipEsercizi extends StatelessWidget {
+  const _BackChipEsercizi();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final c = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final base = Color.alphaBlend(
-      Colors.white.withOpacity(isDark ? 0.02 : 0.00),
-      c.background,
-    );
-    final tintTop =
-        Color.alphaBlend(c.primary.withOpacity(isDark ? 0.08 : 0.05), base);
-    final tintBottom =
-        Color.alphaBlend(c.secondary.withOpacity(isDark ? 0.06 : 0.04), base);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [tintTop, base, tintBottom],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
-      child: Stack(
-        children: [
-          _GlowBlob(
-            alignment: const Alignment(-0.95, -0.85),
-            color: c.primary,
-            size: isDark ? 320 : 340,
-            opacity: isDark ? 0.10 : 0.07,
-          ),
-          _GlowBlob(
-            alignment: const Alignment(0.95, -0.65),
-            color: c.secondary,
-            size: isDark ? 280 : 300,
-            opacity: isDark ? 0.09 : 0.06,
-          ),
-          IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  colors: [
-                    Colors.transparent,
-                    base.withOpacity(isDark ? 0.30 : 0.14),
-                  ],
-                  radius: 1.10,
-                  center: Alignment.topCenter,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GlowBlob extends StatelessWidget {
-  const _GlowBlob({
-    required this.alignment,
-    required this.color,
-    required this.size,
-    required this.opacity,
-  });
-
-  final Alignment alignment;
-  final Color color;
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [
-                color.withOpacity(opacity),
-                color.withOpacity(0.0),
-              ],
-              stops: const [0.0, 1.0],
-            ),
-          ),
+    final c = Theme.of(context).colorScheme;
+    if (!Navigator.of(context).canPop()) return const SizedBox.shrink();
+    return Material(
+      color: c.surfaceVariant.withOpacity(0.7),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => Navigator.of(context).maybePop(),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(Icons.arrow_back_rounded,
+              size: 20, color: c.onSurface.withOpacity(0.85)),
         ),
       ),
     );

@@ -116,7 +116,10 @@ class _PaginaLoginState extends ConsumerState<PaginaLogin> {
     final c = theme.colorScheme;
 
     return Scaffold(
-      body: SafeArea(
+      body: Stack(
+        children: [
+          const GymBackground(variant: GymBackgroundVariant.vignette),
+          SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
@@ -128,24 +131,65 @@ class _PaginaLoginState extends ConsumerState<PaginaLogin> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Brand mark
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: c.primary,
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.primary.withOpacity(0.30),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
+              Row(
+                children: [
+                  Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: c.secondary.withOpacity(0.35),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child:
-                    Icon(Icons.fitness_center_rounded, color: c.onPrimary, size: 24),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.asset(
+                        'assets/icon/icon.png',
+                        width: 68,
+                        height: 68,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        RichText(
+                          text: TextSpan(
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: c.onSurface,
+                            ),
+                            children: [
+                              const TextSpan(text: 'Gym'),
+                              TextSpan(
+                                text: 'Pulse',
+                                style: TextStyle(color: c.secondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Allenati più forte, ogni giorno.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: c.onSurface.withOpacity(0.55),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.xl),
               Text(
                 'Accedi',
                 style: theme.textTheme.headlineMedium?.copyWith(
@@ -302,6 +346,8 @@ class _PaginaLoginState extends ConsumerState<PaginaLogin> {
             ],
           ),
         ),
+          ),
+        ],
       ),
     );
   }

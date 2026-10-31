@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../models/notifica_remota.dart';
 import '../../stato/fornitori.dart';
+import '../../ui/app_ui.dart';
 
 class PaginaNotifiche extends ConsumerWidget {
   const PaginaNotifiche({super.key});
@@ -15,7 +16,6 @@ class PaginaNotifiche extends ConsumerWidget {
     final c = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: c.surface,
       appBar: AppBar(
         title: const Text('Notifiche'),
         actions: [
@@ -26,50 +26,55 @@ class PaginaNotifiche extends ConsumerWidget {
           ),
         ],
       ),
-      body: notificheAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.cloud_off_outlined, size: 48, color: c.error),
-              const SizedBox(height: 12),
-              Text('Impossibile caricare le notifiche',
-                  style: theme.textTheme.bodyMedium),
-            ],
-          ),
-        ),
-        data: (lista) {
-          if (lista.isEmpty) {
-            return Center(
+      body: Stack(
+        children: [
+          const GymBackground(),
+          notificheAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.notifications_none_outlined,
-                      size: 56, color: c.onSurface.withOpacity(0.30)),
+                  Icon(Icons.cloud_off_outlined, size: 48, color: c.error),
                   const SizedBox(height: 12),
-                  Text('Nessuna notifica',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text('Non hai ricevuto comunicazioni.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                          color: c.onSurface.withOpacity(0.55))),
+                  Text('Impossibile caricare le notifiche',
+                      style: theme.textTheme.bodyMedium),
                 ],
               ),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(fornitoreNotifiche),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: lista.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, i) =>
-                  _NotificaTile(notifica: lista[i]),
             ),
-          );
-        },
+            data: (lista) {
+              if (lista.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.notifications_none_outlined,
+                          size: 56, color: c.onSurface.withOpacity(0.30)),
+                      const SizedBox(height: 12),
+                      Text('Nessuna notifica',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text('Non hai ricevuto comunicazioni.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: c.onSurface.withOpacity(0.55))),
+                    ],
+                  ),
+                );
+              }
+              return RefreshIndicator(
+                onRefresh: () async => ref.invalidate(fornitoreNotifiche),
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: lista.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) =>
+                      _NotificaTile(notifica: lista[i]),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
@@ -85,18 +90,11 @@ class _NotificaTile extends StatelessWidget {
     final theme = Theme.of(context);
     final c = theme.colorScheme;
 
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: c.outlineVariant.withOpacity(0.5)),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _apriDettaglio(context),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      radius: BorderRadius.circular(AppRadius.lg),
+      onTap: () => _apriDettaglio(context),
+      child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _IconaCanale(isBroadcast: notifica.isBroadcast, colorScheme: c),
@@ -152,8 +150,6 @@ class _NotificaTile extends StatelessWidget {
               const Icon(Icons.chevron_right, size: 18),
             ],
           ),
-        ),
-      ),
     );
   }
 

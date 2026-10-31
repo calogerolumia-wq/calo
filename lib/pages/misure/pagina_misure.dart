@@ -42,29 +42,34 @@ class PaginaMisure extends ConsumerWidget {
             ),
         ],
       ),
-      body: misureAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.cloud_off_rounded, size: 48),
-              const SizedBox(height: 12),
-              Text(
-                'Impossibile caricare le misure',
-                style: Theme.of(context).textTheme.titleMedium,
+      body: Stack(
+        children: [
+          const GymBackground(),
+          misureAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.cloud_off_rounded, size: 48),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Impossibile caricare le misure',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    onPressed: () =>
+                        ref.invalidate(fornitureMisurazioniRemote),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Riprova'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: () =>
-                    ref.invalidate(fornitureMisurazioniRemote),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Riprova'),
-              ),
-            ],
+            ),
+            data: (misure) => _ListaMisure(misure: misure),
           ),
-        ),
-        data: (misure) => _ListaMisure(misure: misure),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => apriPagina(context, const PaginaEditorMisura()),
@@ -82,56 +87,50 @@ class _ListaMisure extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    final c = tema.colorScheme;
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
       children: [
         if (misure.isNotEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Peso nel tempo',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 220,
-                    child: _GraficoPeso(misure: misure),
-                  ),
-                ],
-              ),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeader(
+                  title: 'Peso nel tempo',
+                  subtitle: '${misure.length} misurazioni registrate',
+                ),
+                const SizedBox(height: AppSpacing.md),
+                SizedBox(
+                  height: 220,
+                  child: _GraficoPeso(misure: misure),
+                ),
+              ],
             ),
           ).animate().fadeIn(duration: 300.ms),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.md),
         if (misure.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  const Icon(Icons.insights_outlined, size: 48),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Nessuna misura inserita',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+          AppCard(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              children: [
+                Icon(Icons.insights_outlined, size: 40, color: c.primary.withOpacity(0.6)),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Nessuna misura inserita',
+                  style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Aggiungi la prima misurazione per vedere i progressi',
+                  style: tema.textTheme.bodyMedium?.copyWith(
+                    color: c.onSurface.withOpacity(0.60),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Aggiungi la prima misurazione per vedere i progressi',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           )
         else
@@ -153,44 +152,84 @@ class _CardMisura extends ConsumerWidget {
     final tema = Theme.of(context);
     final c = tema.colorScheme;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        title: Text(
-          '${misura.peso.toStringAsFixed(1)} kg',
-          style: tema.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Column(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        radius: BorderRadius.circular(AppRadius.lg),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_formattaData(misura.date)),
-            if (misura.bodyFatPercent != null)
-              Text(
-                'Massa grassa: ${misura.bodyFatPercent!.toStringAsFixed(1)}%',
-                style: tema.textTheme.bodySmall,
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: c.primary.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
-            if (misura.petto != null || misura.vita != null || misura.coscia != null)
-              Text(
-                [
-                  if (misura.petto != null) 'Petto: ${misura.petto!.toStringAsFixed(1)}',
-                  if (misura.vita != null) 'Vita: ${misura.vita!.toStringAsFixed(1)}',
-                  if (misura.coscia != null) 'Coscia: ${misura.coscia!.toStringAsFixed(1)}',
-                ].join(' · '),
-                style: tema.textTheme.bodySmall,
+              child: Icon(Icons.monitor_weight_outlined, color: c.primary, size: 20),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        '${misura.peso.toStringAsFixed(1)} kg',
+                        style: tema.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _formattaData(misura.date),
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: c.onSurface.withOpacity(0.50),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (misura.bodyFatPercent != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Massa grassa: ${misura.bodyFatPercent!.toStringAsFixed(1)}%',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: c.onSurface.withOpacity(0.65),
+                      ),
+                    ),
+                  ],
+                  if (misura.petto != null || misura.vita != null || misura.coscia != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      [
+                        if (misura.petto != null) 'Petto: ${misura.petto!.toStringAsFixed(1)}',
+                        if (misura.vita != null) 'Vita: ${misura.vita!.toStringAsFixed(1)}',
+                        if (misura.coscia != null) 'Coscia: ${misura.coscia!.toStringAsFixed(1)}',
+                      ].join(' · '),
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: c.onSurface.withOpacity(0.65),
+                      ),
+                    ),
+                  ],
+                  if (misura.note != null && misura.note!.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      misura.note!,
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        fontStyle: FontStyle.italic,
+                        color: c.onSurface.withOpacity(0.55),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            if (misura.note != null && misura.note!.isNotEmpty)
-              Text(
-                misura.note!,
-                style: tema.textTheme.bodySmall?.copyWith(
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
+            ),
+            IconButton(
+              icon: Icon(Icons.delete_outline, color: c.error, size: 20),
+              onPressed: () => _confermaElimina(context, ref),
+            ),
           ],
-        ),
-        trailing: IconButton(
-          icon: Icon(Icons.delete_outline, color: c.error),
-          onPressed: () => _confermaElimina(context, ref),
         ),
       ),
     );

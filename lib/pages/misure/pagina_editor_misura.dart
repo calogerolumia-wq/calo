@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/misurazione_remota.dart';
 import '../../stato/fornitori.dart';
+import '../../ui/app_ui.dart';
 import '../../utils/navigazione.dart';
 import 'pagina_misure.dart';
 
@@ -37,77 +38,100 @@ class _PaginaEditorMisuraState extends ConsumerState<PaginaEditorMisura> {
 
   @override
   Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Nuova misura')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
-          children: [
-            TextFormField(
-              controller: _pesoController,
-              decoration: const InputDecoration(labelText: 'Peso (kg)'),
-              keyboardType: TextInputType.number,
-              validator: (valore) => valore == null || valore.isEmpty
-                  ? 'Inserisci il peso'
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _massaGrassaController,
-              decoration:
-                  const InputDecoration(labelText: 'Massa grassa (%)'),
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 12),
-            Row(
+      body: Stack(
+        children: [
+          const GymBackground(),
+          Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
               children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _pettoController,
-                    decoration: const InputDecoration(labelText: 'Petto (cm)'),
-                    keyboardType: TextInputType.number,
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SectionHeader(title: 'Misurazione'),
+                      const SizedBox(height: AppSpacing.lg),
+                      TextFormField(
+                        controller: _pesoController,
+                        decoration: const InputDecoration(labelText: 'Peso (kg)'),
+                        keyboardType: TextInputType.number,
+                        validator: (valore) => valore == null || valore.isEmpty
+                            ? 'Inserisci il peso'
+                            : null,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      TextFormField(
+                        controller: _massaGrassaController,
+                        decoration:
+                            const InputDecoration(labelText: 'Massa grassa (%)'),
+                        keyboardType: TextInputType.number,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _pettoController,
+                              decoration:
+                                  const InputDecoration(labelText: 'Petto (cm)'),
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _vitaController,
+                              decoration:
+                                  const InputDecoration(labelText: 'Vita (cm)'),
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      TextFormField(
+                        controller: _cosciaController,
+                        decoration: const InputDecoration(labelText: 'Coscia (cm)'),
+                        keyboardType: TextInputType.number,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      TextFormField(
+                        controller: _noteController,
+                        decoration: const InputDecoration(labelText: 'Note'),
+                        maxLines: 2,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          side: BorderSide(color: c.outline),
+                        ),
+                        tileColor: c.surfaceVariant,
+                        leading: const Icon(Icons.calendar_today_outlined),
+                        title: const Text('Data'),
+                        subtitle: Text(_formattaData(_data)),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _selezionaData,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _vitaController,
-                    decoration: const InputDecoration(labelText: 'Vita (cm)'),
-                    keyboardType: TextInputType.number,
-                  ),
+                const SizedBox(height: AppSpacing.xl),
+                AppGradientButton(
+                  label: 'Salva misura',
+                  icon: Icons.check_rounded,
+                  expand: true,
+                  onPressed: () => _salvaMisura(context),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _cosciaController,
-              decoration: const InputDecoration(labelText: 'Coscia (cm)'),
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _noteController,
-              decoration: const InputDecoration(labelText: 'Note'),
-              maxLines: 2,
-            ),
-            const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Data'),
-              subtitle: Text(_formattaData(_data)),
-              trailing: IconButton(
-                icon: const Icon(Icons.calendar_today_outlined),
-                onPressed: _selezionaData,
-              ),
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: () => _salvaMisura(context),
-              child: const Text('Salva misura'),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/archivio_locale.dart';
 import '../../database/converter.dart';
 import '../../stato/fornitori.dart';
+import '../../ui/app_ui.dart';
 import '../../utils/gruppi_allenamento.dart';
 import '../../utils/navigazione.dart';
 import '../esercizi/pagina_editor_esercizio.dart';
@@ -200,26 +201,31 @@ class _PaginaEditorSchedaState extends ConsumerState<PaginaEditorScheda> {
             ],
           ),
         ),
-        body: _caricamento
-            ? const Center(child: CircularProgressIndicator())
-            : StreamBuilder<List<EserciziData>>(
-                stream: archivio.guardaEsercizi(),
-                builder: (context, snapshot) {
-                  final eserciziDisponibili = snapshot.data ?? [];
+        body: Stack(
+          children: [
+            const GymBackground(),
+            _caricamento
+                ? const Center(child: CircularProgressIndicator())
+                : StreamBuilder<List<EserciziData>>(
+                    stream: archivio.guardaEsercizi(),
+                    builder: (context, snapshot) {
+                      final eserciziDisponibili = snapshot.data ?? [];
 
-                  return Form(
-                    key: _formKey,
-                    child: TabBarView(
-                      children: [
-                        _buildTabDettagli(),
-                        _buildTabImpostazioni(),
-                        _buildTabSezioni(),
-                        _buildTabEsercizi(eserciziDisponibili),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      return Form(
+                        key: _formKey,
+                        child: TabBarView(
+                          children: [
+                            _buildTabDettagli(),
+                            _buildTabImpostazioni(),
+                            _buildTabSezioni(),
+                            _buildTabEsercizi(eserciziDisponibili),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ],
+        ),
       ),
     );
   }

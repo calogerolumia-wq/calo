@@ -12,6 +12,7 @@ import '../../database/archivio_locale.dart';
 import '../../models/esercizio_sessione.dart';
 import '../../models/scheda_remota.dart';
 import '../../stato/fornitori.dart';
+import '../../ui/app_ui.dart';
 import '../../utils/gruppi_allenamento.dart';
 import '../../utils/navigazione.dart';
 import 'pagina_sessione.dart';
@@ -429,28 +430,31 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Sessione in corso'),
+            title: const Text('Allenamento'),
             automaticallyImplyLeading: true,
             actions: [
               if (!puoTornare)
-                TextButton(
+                IconButton(
+                  tooltip: 'Chiudi',
                   onPressed: () => vaiAllaPaginaPrincipale(
                     context,
                     const PaginaSessione(),
                   ),
-                  child: const Text('Chiudi'),
+                  icon: const Icon(Icons.close_rounded),
                 ),
               Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: TextButton(
+                padding: const EdgeInsets.only(right: 4),
+                child: TextButton.icon(
                   onPressed: () => _completaSessione(context, sessione.id),
-                  child: const Text('Completa'),
+                  icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+                  label: const Text('Completa'),
                 ),
               ),
             ],
           ),
           body: Stack(
             children: [
+              const GymBackground(),
               if (schedaSessioneId == null)
                 _ContenutoSessioneLibera(
                   onTorna: () => vaiAllaPaginaPrincipale(
@@ -1152,14 +1156,26 @@ class _CardEsercizioSessione extends StatelessWidget {
         ? colori.primary.withOpacity(0.08)
         : null;
 
-    return Card(
-      elevation: 0,
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: bordo),
+      decoration: BoxDecoration(
+        color: sfondo ?? colori.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: bordo, width: inEvidenza ? 1.5 : 1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F000000),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+            spreadRadius: -2,
+          ),
+          BoxShadow(
+            color: Color(0x07000000),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
-      color: sfondo,
       child: Padding(
         padding: EdgeInsets.all(focusMode ? 16 : 14),
         child: focusMode

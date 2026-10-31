@@ -7,6 +7,7 @@ import '../../database/archivio_locale.dart';
 import '../../database/converter.dart';
 import '../../utils/immagini_esercizi.dart';
 import '../../stato/fornitori.dart';
+import '../../ui/app_ui.dart';
 import '../../utils/navigazione.dart';
 import 'pagina_editor_esercizio.dart';
 import 'pagina_esercizi.dart';
@@ -45,117 +46,140 @@ class PaginaDettaglioEsercizio extends ConsumerWidget {
               ),
             ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.all(16),
+          body: Stack(
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Builder(
-                        builder: (context) {
-                          final percorsoImmagine =
-                              percorsoImmagineEsercizio(esercizio);
-                          Widget fallback() => Container(
-                                height: 180,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
-                                child: const Icon(Icons.image, size: 48),
-                              );
-                          final immagine = immagineEAsset(percorsoImmagine)
-                              ? Image.asset(
-                                  percorsoImmagine,
-                                  width: double.infinity,
-                                  height: 350,
-                                  fit: BoxFit.cover,
-                                  errorBuilder:
-                                      (context, error, stack) => fallback(),
-                                )
-                              : Image.file(
-                                  File(percorsoImmagine),
-                                  width: double.infinity,
-                                  height: 180,
-                                  fit: BoxFit.cover,
-                                  errorBuilder:
-                                      (context, error, stack) => fallback(),
-                                );
-                          return ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: immagine,
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        esercizio.nome,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        esercizio.descrizione ?? 'Descrizione non disponibile',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _EtichettaInfo(
-                            icona: Icons.fitness_center,
-                            testo: esercizio.attrezzo.etichetta,
-                          ),
-                          _EtichettaInfo(
-                            icona: Icons.shield,
-                            testo: esercizio.gruppoMuscolare.etichetta,
-                          ),
-                          if (esercizio.pesoObiettivo != null)
-                            _EtichettaInfo(
-                              icona: Icons.scale,
-                              testo: '${esercizio.pesoObiettivo} kg',
-                            ),
-                          if (esercizio.durataMinuti != null)
-                            _EtichettaInfo(
-                              icona: Icons.timer,
-                              testo: '${esercizio.durataMinuti} min',
-                            ),
-                          if ((esercizio.intensita ?? '').isNotEmpty)
-                            _EtichettaInfo(
-                              icona: Icons.bolt,
-                              testo: esercizio.intensita!,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              if ((esercizio.obiettivi ?? '').isNotEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
+              const GymBackground(),
+              ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  AppCard(
+                    padding: EdgeInsets.zero,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Obiettivi',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
+                        Builder(
+                          builder: (context) {
+                            final percorsoImmagine =
+                                percorsoImmagineEsercizio(esercizio);
+                            Widget fallback() => Container(
+                                  height: 200,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
+                                  child: Icon(Icons.image,
+                                      size: 48,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.35)),
+                                );
+                            final immagine = immagineEAsset(percorsoImmagine)
+                                ? Image.asset(
+                                    percorsoImmagine,
+                                    width: double.infinity,
+                                    height: 280,
+                                    fit: BoxFit.cover,
+                                    errorBuilder:
+                                        (context, error, stack) => fallback(),
+                                  )
+                                : Image.file(
+                                    File(percorsoImmagine),
+                                    width: double.infinity,
+                                    height: 200,
+                                    fit: BoxFit.cover,
+                                    errorBuilder:
+                                        (context, error, stack) => fallback(),
+                                  );
+                            return ClipRRect(
+                              borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(AppRadius.xl)),
+                              child: immagine,
+                            );
+                          },
                         ),
-                        const SizedBox(height: 8),
-                        Text(esercizio.obiettivi!),
+                        Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                esercizio.nome,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Text(
+                                esercizio.descrizione ??
+                                    'Descrizione non disponibile',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.70),
+                                      height: 1.5,
+                                    ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  _EtichettaInfo(
+                                    icona: Icons.fitness_center,
+                                    testo: esercizio.attrezzo.etichetta,
+                                  ),
+                                  _EtichettaInfo(
+                                    icona: Icons.shield,
+                                    testo: esercizio.gruppoMuscolare.etichetta,
+                                  ),
+                                  if (esercizio.pesoObiettivo != null)
+                                    _EtichettaInfo(
+                                      icona: Icons.scale,
+                                      testo: '${esercizio.pesoObiettivo} kg',
+                                    ),
+                                  if (esercizio.durataMinuti != null)
+                                    _EtichettaInfo(
+                                      icona: Icons.timer,
+                                      testo: '${esercizio.durataMinuti} min',
+                                    ),
+                                  if ((esercizio.intensita ?? '').isNotEmpty)
+                                    _EtichettaInfo(
+                                      icona: Icons.bolt,
+                                      testo: esercizio.intensita!,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ),
+                  const SizedBox(height: AppSpacing.md),
+                  if ((esercizio.obiettivi ?? '').isNotEmpty)
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SectionHeader(title: 'Obiettivi'),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            esercizio.obiettivi!,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(height: 1.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         );
@@ -203,18 +227,26 @@ class _EtichettaInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        color: c.primary.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: c.primary.withOpacity(0.18)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icona, size: 16),
+          Icon(icona, size: 15, color: c.primary),
           const SizedBox(width: 6),
-          Text(testo),
+          Text(
+            testo,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: c.primary,
+                ),
+          ),
         ],
       ),
     );

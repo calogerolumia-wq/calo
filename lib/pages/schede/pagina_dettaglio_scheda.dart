@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/esercizio_sessione.dart';
 import '../../models/scheda_remota.dart';
 import '../../stato/fornitori.dart';
+import '../../ui/app_ui.dart';
 import '../../utils/api_config.dart';
 import '../../utils/navigazione.dart';
 import '../sessione/pagina_sessione_in_corso.dart';
@@ -20,187 +21,198 @@ class PaginaDettaglioScheda extends ConsumerWidget {
     final eserciziAsync = ref.watch(fornitoreEserciziSchedaRemota(scheda.id));
 
     return Scaffold(
-      body: eserciziAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.error_outline, size: 38, color: colori.error),
-                const SizedBox(height: 12),
-                Text(
-                  'Errore nel caricamento degli esercizi',
-                  style: tema.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  e.toString().replaceFirst('Exception: ', ''),
-                  style: tema.textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
-        data: (esercizi) {
-          if (esercizi.isEmpty) {
-            return CustomScrollView(
-              slivers: [
-                _buildSliverAppBar(context, colori, tema),
-                _buildCtaSessione(context, ref, esercizi),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: _BoxVuoto(
-                      titolo: 'Scheda senza esercizi',
-                      descrizione:
-                          'Aggiungi esercizi a questa scheda dal pannello web.',
-                      icona: Icons.playlist_add,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          }
-
-          final gruppi = _raggruppaPerGiorno(esercizi);
-
-          return DefaultTabController(
-            length: gruppi.length,
-            child: NestedScrollView(
-              headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                _buildSliverAppBar(
-                  context,
-                  colori,
-                  tema,
-                  tabBar: TabBar(
-                    isScrollable: true,
-                    indicator: UnderlineTabIndicator(
-                      borderSide: BorderSide(
-                        width: 4,
-                        color: colori.primary,
-                      ),
-                      borderRadius: BorderRadius.circular(999),
-                      insets: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                    indicatorSize: TabBarIndicatorSize.label,
-                    labelStyle: tema.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                    labelColor: colori.primary,
-                    unselectedLabelColor: colori.onSurface.withOpacity(0.6),
-                    tabs: gruppi
-                        .map((g) => Tab(text: g.nome))
-                        .toList(),
-                  ),
-                ),
-                _buildCtaSessione(context, ref, esercizi),
-              ],
-              body: TabBarView(
-                children: gruppi
-                    .map(
-                      (g) => _TabSezioneEsercizi(
-                        key: PageStorageKey('sezione_${g.nome}'),
-                        gruppo: g,
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  SliverAppBar _buildSliverAppBar(
-    BuildContext context,
-    ColorScheme colori,
-    ThemeData tema, {
-    PreferredSizeWidget? tabBar,
-  }) {
-    final tabBarHeight = tabBar == null ? 0.0 : kTextTabBarHeight + 6;
-    return SliverAppBar(
-      pinned: true,
-      automaticallyImplyLeading: true,
-      expandedHeight: tabBar == null ? 170 : 210,
-      title: const Text('Scheda'),
-      bottom: tabBar == null
-          ? null
-          : PreferredSize(
-              preferredSize: Size.fromHeight(tabBarHeight),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: colori.surface,
-                  border: Border(
-                    bottom: BorderSide(
-                      color: colori.onSurface.withOpacity(0.08),
-                    ),
-                  ),
-                ),
-                child: tabBar,
-              ),
-            ),
-      flexibleSpace: FlexibleSpaceBar(
-        background: Container(
-          decoration: BoxDecoration(
-            color: colori.primary.withOpacity(0.12),
-            border: Border(
-              bottom: BorderSide(
-                color: colori.onSurface.withOpacity(0.08),
-              ),
-            ),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-              child: Align(
-                alignment: Alignment.bottomLeft,
+      body: Stack(
+        children: [
+          const GymBackground(),
+          eserciziAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Icon(Icons.error_outline, size: 38, color: colori.error),
+                    const SizedBox(height: 12),
                     Text(
-                      scheda.nomeScheda,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: tema.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                      'Errore nel caricamento degli esercizi',
+                      style: tema.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      scheda.descrizione ?? 'Piano di allenamento personalizzato',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: tema.textTheme.bodyMedium?.copyWith(
-                        color: colori.onSurface.withOpacity(0.75),
-                      ),
+                      e.toString().replaceFirst('Exception: ', ''),
+                      style: tema.textTheme.bodySmall,
+                      textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _ChipInfo(
-                          icona: Icons.bolt,
-                          testo: scheda.livelloDifficolta ?? 'Standard',
-                        ),
-                        _ChipInfo(
-                          icona: Icons.check_circle_outline,
-                          testo: scheda.attiva ? 'Attiva' : 'Inattiva',
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: tabBarHeight),
                   ],
                 ),
               ),
             ),
+            data: (esercizi) {
+              if (esercizi.isEmpty) {
+                return CustomScrollView(
+                  slivers: [
+                    _buildAppBar(context, colori, tema),
+                    _buildHeroCard(context, colori, tema),
+                    _buildCtaSessione(context, ref, esercizi),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: _BoxVuoto(
+                          titolo: 'Scheda senza esercizi',
+                          descrizione:
+                              'Aggiungi esercizi a questa scheda dal pannello web.',
+                          icona: Icons.playlist_add,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }
+
+              final gruppi = _raggruppaPerGiorno(esercizi);
+
+              return DefaultTabController(
+                length: gruppi.length,
+                child: NestedScrollView(
+                  headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                    _buildAppBar(context, colori, tema),
+                    _buildHeroCard(context, colori, tema),
+                    _buildCtaSessione(context, ref, esercizi),
+                    SliverAppBar(
+                      pinned: true,
+                      toolbarHeight: 0,
+                      automaticallyImplyLeading: false,
+                      backgroundColor: Colors.transparent,
+                      surfaceTintColor: Colors.transparent,
+                      elevation: 0,
+                      bottom: PreferredSize(
+                        preferredSize:
+                            const Size.fromHeight(kTextTabBarHeight + 6),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: colori.surface,
+                            border: Border(
+                              bottom: BorderSide(
+                                color: colori.onSurface.withOpacity(0.08),
+                              ),
+                            ),
+                          ),
+                          child: TabBar(
+                            isScrollable: true,
+                            indicator: UnderlineTabIndicator(
+                              borderSide: BorderSide(
+                                width: 4,
+                                color: colori.primary,
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                              insets:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                            ),
+                            indicatorSize: TabBarIndicatorSize.label,
+                            labelStyle: tema.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                            labelColor: colori.primary,
+                            unselectedLabelColor:
+                                colori.onSurface.withOpacity(0.6),
+                            tabs: gruppi.map((g) => Tab(text: g.nome)).toList(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  body: TabBarView(
+                    children: gruppi
+                        .map(
+                          (g) => _TabSezioneEsercizi(
+                            key: PageStorageKey('sezione_${g.nome}'),
+                            gruppo: g,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  SliverAppBar _buildAppBar(
+    BuildContext context,
+    ColorScheme colori,
+    ThemeData tema,
+  ) {
+    return SliverAppBar(
+      pinned: true,
+      elevation: 0,
+      scrolledUnderElevation: 2,
+      backgroundColor: colori.surface.withOpacity(0.96),
+      surfaceTintColor: Colors.transparent,
+      leading: const Padding(
+        padding: EdgeInsets.only(left: 8),
+        child: _BackChipScheda(),
+      ),
+      leadingWidth: 56,
+      titleSpacing: 4,
+      title: Text(
+        scheda.nomeScheda,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+
+  SliverToBoxAdapter _buildHeroCard(
+    BuildContext context,
+    ColorScheme colori,
+    ThemeData tema,
+  ) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: AppCard(
+          gradient: LinearGradient(
+            colors: [colori.primary, const Color(0xFF2563EB)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          outlined: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                scheda.descrizione ?? 'Piano di allenamento personalizzato',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: tema.textTheme.bodyMedium?.copyWith(
+                  color: Colors.white.withOpacity(0.92),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _ChipInfo(
+                    icona: Icons.bolt,
+                    testo: scheda.livelloDifficolta ?? 'Standard',
+                    light: true,
+                  ),
+                  _ChipInfo(
+                    icona: Icons.check_circle_outline,
+                    testo: scheda.attiva ? 'Attiva' : 'Inattiva',
+                    light: true,
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -594,35 +606,64 @@ class _ImmagineEsercizio extends StatelessWidget {
 }
 
 class _ChipInfo extends StatelessWidget {
-  const _ChipInfo({required this.icona, required this.testo});
+  const _ChipInfo({required this.icona, required this.testo, this.light = false});
 
   final IconData icona;
   final String testo;
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
     final colori = Theme.of(context).colorScheme;
     final tema = Theme.of(context);
+    final fg = light ? Colors.white : colori.onSurface.withOpacity(0.75);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: colori.surfaceContainerHighest,
+        color: light ? Colors.white.withOpacity(0.16) : colori.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: colori.onSurface.withOpacity(0.08)),
+        border: Border.all(
+          color: light ? Colors.white.withOpacity(0.28) : colori.onSurface.withOpacity(0.08),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icona, size: 16, color: colori.onSurface.withOpacity(0.75)),
+          Icon(icona, size: 16, color: fg),
           const SizedBox(width: 6),
           Text(
             testo,
             style: tema.textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w600,
+              color: light ? Colors.white : null,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BackChipScheda extends StatelessWidget {
+  const _BackChipScheda();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    if (!Navigator.of(context).canPop()) return const SizedBox.shrink();
+    return Material(
+      color: c.surfaceVariant.withOpacity(0.7),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => Navigator.of(context).maybePop(),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(Icons.arrow_back_rounded,
+              size: 20, color: c.onSurface.withOpacity(0.85)),
+        ),
       ),
     );
   }

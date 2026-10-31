@@ -490,6 +490,109 @@ class AppGlassCard extends StatelessWidget {
   }
 }
 
+// ─── Gym Background ───────────────────────────────────────────────────────────
+// Sfondo condiviso con tinta sfumata + "glow blob" — usato dietro ogni pagina
+// per dare continuità visiva coerente in tutta l'app.
+
+class GymBackground extends StatelessWidget {
+  const GymBackground({
+    super.key,
+    this.variant = GymBackgroundVariant.standard,
+  });
+
+  final GymBackgroundVariant variant;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+
+    final base = c.background;
+    final tintTop = Color.alphaBlend(c.primary.withOpacity(0.05), base);
+    final tintBottom = Color.alphaBlend(c.secondary.withOpacity(0.04), base);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [tintTop, base, tintBottom],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: Stack(
+        children: [
+          _GymGlowBlob(
+            alignment: const Alignment(-0.95, -0.85),
+            color: c.primary,
+            size: 340,
+            opacity: 0.07,
+          ),
+          _GymGlowBlob(
+            alignment: const Alignment(0.95, -0.65),
+            color: c.secondary,
+            size: 300,
+            opacity: 0.06,
+          ),
+          if (variant == GymBackgroundVariant.standard)
+            _GymGlowBlob(
+              alignment: const Alignment(0.10, 1.05),
+              color: c.tertiary,
+              size: 380,
+              opacity: 0.05,
+            ),
+          if (variant == GymBackgroundVariant.vignette)
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    colors: [Colors.transparent, base.withOpacity(0.14)],
+                    radius: 1.10,
+                    center: Alignment.topCenter,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+enum GymBackgroundVariant { standard, vignette }
+
+class _GymGlowBlob extends StatelessWidget {
+  const _GymGlowBlob({
+    required this.alignment,
+    required this.color,
+    required this.size,
+    required this.opacity,
+  });
+
+  final Alignment alignment;
+  final Color color;
+  final double size;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: alignment,
+      child: IgnorePointer(
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [color.withOpacity(opacity), color.withOpacity(0.0)],
+              stops: const [0.0, 1.0],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 // ─── Gradient Button ──────────────────────────────────────────────────────────
 
 class AppGradientButton extends StatelessWidget {

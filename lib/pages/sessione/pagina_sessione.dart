@@ -8,6 +8,7 @@ import '../../models/esercizio_sessione.dart';
 import '../../models/scheda_remota.dart';
 import '../../services/schede_service.dart';
 import '../../stato/fornitori.dart';
+import '../../ui/app_ui.dart';
 import '../../utils/navigazione.dart';
 import '../schede/pagina_schede.dart';
 import 'pagina_sessione_in_corso.dart';
@@ -78,11 +79,14 @@ class _PaginaSessioneState extends ConsumerState<PaginaSessione> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sessione'),
+        title: const Text('Allenamento'),
         centerTitle: false,
       ),
-      body: SafeArea(
-        child: sessioneAsync.when(
+      body: Stack(
+        children: [
+          const GymBackground(),
+          SafeArea(
+            child: sessioneAsync.when(
           data: (sessione) {
             return CustomScrollView(
               slivers: [
@@ -215,9 +219,11 @@ class _PaginaSessioneState extends ConsumerState<PaginaSessione> {
               ],
             );
           },
-          error: (errore, _) => Center(child: Text('Errore: $errore')),
-          loading: () => const Center(child: CircularProgressIndicator()),
-        ),
+              error: (errore, _) => Center(child: Text('Errore: $errore')),
+              loading: () => const Center(child: CircularProgressIndicator()),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -305,92 +311,72 @@ class _CardSessioneAttiva extends StatelessWidget {
     final tema = Theme.of(context);
     final colori = tema.colorScheme;
 
-    return Card(
-      elevation: 0,
-      color: colori.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(
-          color: colori.primary.withOpacity(0.18),
-        ),
+    return AppCard(
+      gradient: LinearGradient(
+        colors: [colori.primary, const Color(0xFF2563EB)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const _Badge(
-                  testo: 'ATTIVA',
-                  icona: Icons.bolt,
-                ),
-                const Spacer(),
-                Icon(
-                  Icons.timer,
-                  color: colori.primary.withOpacity(0.90),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Allenamento in corso',
-              style: tema.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Avviata alle $orarioAvvio',
-              style: tema.textTheme.bodyMedium?.copyWith(
-                color: colori.onSurface.withOpacity(0.75),
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: onRiprendi,
-                icon: const Icon(Icons.play_arrow),
-                label: const Text('Riprendi sessione'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.testo, required this.icona});
-
-  final String testo;
-  final IconData icona;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final colori = tema.colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: colori.primary.withOpacity(0.10),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: colori.primary.withOpacity(0.18)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      outlined: false,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icona, size: 16, color: colori.primary),
-          const SizedBox(width: 6),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: Colors.white.withOpacity(0.30)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.bolt, size: 16, color: Colors.white),
+                    const SizedBox(width: 6),
+                    Text(
+                      'ATTIVA',
+                      style: tema.textTheme.labelMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              const Icon(Icons.timer, color: Colors.white),
+            ],
+          ),
+          const SizedBox(height: 14),
           Text(
-            testo,
-            style: tema.textTheme.labelMedium?.copyWith(
-              color: colori.primary,
+            'Allenamento in corso',
+            style: tema.textTheme.titleLarge?.copyWith(
+              color: Colors.white,
               fontWeight: FontWeight.w800,
-              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Avviata alle $orarioAvvio',
+            style: tema.textTheme.bodyMedium?.copyWith(
+              color: Colors.white.withOpacity(0.80),
+            ),
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onRiprendi,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: colori.primary,
+              ),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Riprendi sessione'),
             ),
           ),
         ],
@@ -415,45 +401,63 @@ class _RigaSchedaRemota extends StatelessWidget {
     final tema = Theme.of(context);
     final colori = tema.colorScheme;
 
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: colori.onSurface.withOpacity(0.08)),
-      ),
-      child: ListTile(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        radius: BorderRadius.circular(AppRadius.lg),
         onTap: inCaricamento ? null : onTap,
-        title: Text(
-          scheda.nomeScheda,
-          style: tema.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            scheda.descrizione ?? 'Allenamento personalizzato',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: tema.textTheme.bodyMedium?.copyWith(
-              color: colori.onSurface.withOpacity(0.70),
-            ),
-          ),
-        ),
-        trailing: inCaricamento
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(
-                Icons.arrow_forward_ios,
-                size: 16,
-                color: colori.onSurface.withOpacity(0.55),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: colori.primary.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Icon(Icons.fitness_center_rounded,
+                  color: colori.primary, size: 20),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    scheda.nomeScheda,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tema.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    scheda.descrizione ?? 'Allenamento personalizzato',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: colori.onSurface.withOpacity(0.55),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            inCaricamento
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: colori.onSurface.withOpacity(0.35),
+                  ),
+          ],
+        ),
       ),
     );
   }
