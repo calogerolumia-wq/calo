@@ -43,7 +43,7 @@ class LoginResponse {
 
   String get nomeCompleto {
     final parti = [nome, cognome]
-        .where((parte) => parte != null && parte!.trim().isNotEmpty)
+        .where((parte) => parte != null && parte.trim().isNotEmpty)
         .map((parte) => parte!.trim())
         .toList();
     return parti.isEmpty ? 'Utente' : parti.join(' ');

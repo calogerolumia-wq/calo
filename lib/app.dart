@@ -13,7 +13,7 @@ class AppAllenamento extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Fitness 2026',
+      title: 'GymPulse',
       debugShowCheckedModeBanner: false,
       theme: tema(),
       themeMode: ThemeMode.light,

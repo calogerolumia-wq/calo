@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,13 +42,13 @@ class StatoAutenticazione {
   bool get autenticato => utente != null && token != null;
 
   /// Utente noto localmente ma token scaduto → può allenarsi offline.
-  bool get modalitaOffline => utente != null && token == null && sessioneScaduta;
+  bool get modalitaOffline =>
+      utente != null && token == null && sessioneScaduta;
 
   /// Mai loggato → deve andare alla pagina di login.
   bool get maiFattoLogin => utente == null && !sessioneScaduta;
 
-  factory StatoAutenticazione.nonAutenticato() =>
-      const StatoAutenticazione._();
+  factory StatoAutenticazione.nonAutenticato() => const StatoAutenticazione._();
 
   factory StatoAutenticazione.autenticato(
     UtentiData utente,
@@ -256,17 +256,29 @@ class GestoreSessioneAttiva extends AsyncNotifier<SessioniAllenamentoData?> {
   }
 
   Future<int> avviaDaSchedaRemota(
-    SchedaRemota scheda,
-    List<EsercizioInSchedaRemota> esercizi,
-  ) async {
+      SchedaRemota scheda, List<EsercizioInSchedaRemota> esercizi,
+      {required String sezione}) async {
+    if (!scheda.avviabile ||
+        !esercizi.any((e) => e.schedaId == scheda.id && e.sezione == sezione)) {
+      throw StateError('Giornata non disponibile');
+    }
     final archivio = ref.read(fornitoreArchivioLocale);
     final idUtente = ref.read(fornitoreIdUtenteCorrente);
     if (idUtente == null) throw StateError('Utente non autenticato');
 
-    final idSessione = await archivio.avviaSessione(
-      schedaId: scheda.id,
-      utenteId: idUtente,
-    );
+    final idSessione = await archivio.transaction(() async {
+      if (await archivio.leggiSessioneAttiva(idUtente) != null) {
+        throw StateError('Allenamento già in corso');
+      }
+      final id =
+          await archivio.avviaSessione(schedaId: scheda.id, utenteId: idUtente);
+      await archivio.salvaNomiSessione(id, scheda, esercizi);
+      await archivio.into(archivio.impostazioni).insertOnConflictUpdate(
+          ImpostazioniCompanion(
+              chiave: Value('sezione_attiva_scheda_${scheda.id}'),
+              valore: Value(sezione)));
+      return id;
+    });
     final sessione = await archivio.leggiSessionePerId(idSessione);
     state = AsyncValue.data(sessione);
     return idSessione;
@@ -297,7 +309,8 @@ class GestoreSessioneAttiva extends AsyncNotifier<SessioniAllenamentoData?> {
                 'esercizioId': s.esercizioId,
                 'serieIndex': s.indiceSerie,
                 'ripetizioni': s.ripetizioni,
-                if (s.ripetizioniTesto != null) 'ripetizioniTesto': s.ripetizioniTesto,
+                if (s.ripetizioniTesto != null)
+                  'ripetizioniTesto': s.ripetizioniTesto,
                 if (s.peso != null) 'peso': s.peso,
                 if (s.rpe != null) 'rpe': s.rpe!.round(),
                 if (s.secondiTempo != null) 'secondiTempo': s.secondiTempo,
@@ -334,7 +347,8 @@ class GestoreSessioneAttiva extends AsyncNotifier<SessioniAllenamentoData?> {
                   'esercizioId': s.esercizioId,
                   'serieIndex': s.indiceSerie,
                   'ripetizioni': s.ripetizioni,
-                  if (s.ripetizioniTesto != null) 'ripetizioniTesto': s.ripetizioniTesto,
+                  if (s.ripetizioniTesto != null)
+                    'ripetizioniTesto': s.ripetizioniTesto,
                   if (s.peso != null) 'peso': s.peso,
                   if (s.rpe != null) 'rpe': s.rpe!.round(),
                   if (s.secondiTempo != null) 'secondiTempo': s.secondiTempo,
@@ -571,8 +585,8 @@ class GestoreMisurazioniRemote
     }
 
     try {
-      final misure = await MisurazioniService(token: auth.token!)
-          .getMisurazioni(utenteId);
+      final misure =
+          await MisurazioniService(token: auth.token!).getMisurazioni(utenteId);
       // Aggiorna la cache locale per il Dashboard e la modalità offline
       await archivio.sincronizzaMisureDaServer(misure, utenteId);
 

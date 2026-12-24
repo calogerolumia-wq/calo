@@ -57,139 +57,139 @@ class _PaginaCalendarioAllenamentiState
         children: [
           const GymBackground(),
           StreamBuilder<List<SessioneCalendario>>(
-        stream: archivio.guardaSessioniCompletate(idUtente),
-        builder: (context, snapshot) {
-          final sessioniLocali = snapshot.data ?? [];
+            stream: archivio.guardaSessioniCompletate(idUtente),
+            builder: (context, snapshot) {
+              final sessioniLocali = snapshot.data ?? [];
 
-          // Deduplica: sessioni remote già presenti in locale (per startTime ±60s)
-          final localStartTimes =
-              sessioniLocali.map((s) => s.sessione.inizio).toList();
+              // Deduplica: sessioni remote già presenti in locale (per startTime ±60s)
+              final localStartTimes =
+                  sessioniLocali.map((s) => s.sessione.inizio).toList();
 
-          final remoteUnici = sessioniRemote.where((r) {
-            return !localStartTimes.any(
-              (lt) => (r.startTime.difference(lt).inSeconds).abs() < 60,
-            );
-          }).toList();
+              final remoteUnici = sessioniRemote.where((r) {
+                return !localStartTimes.any(
+                  (lt) => (r.startTime.difference(lt).inSeconds).abs() < 60,
+                );
+              }).toList();
 
-          // Mappa eventi per il calendario (sia locali che remote uniche)
-          final eventi = <DateTime, List<Object>>{};
-          for (final elem in sessioniLocali) {
-            final rif = elem.sessione.fine ?? elem.sessione.inizio;
-            eventi.putIfAbsent(_soloData(rif), () => []).add(elem);
-          }
-          for (final r in remoteUnici) {
-            final rif = r.endTime ?? r.startTime;
-            eventi.putIfAbsent(_soloData(rif), () => []).add(r);
-          }
+              // Mappa eventi per il calendario (sia locali che remote uniche)
+              final eventi = <DateTime, List<Object>>{};
+              for (final elem in sessioniLocali) {
+                final rif = elem.sessione.fine ?? elem.sessione.inizio;
+                eventi.putIfAbsent(_soloData(rif), () => []).add(elem);
+              }
+              for (final r in remoteUnici) {
+                final rif = r.endTime ?? r.startTime;
+                eventi.putIfAbsent(_soloData(rif), () => []).add(r);
+              }
 
-          final giornoSelezionato = _soloData(_selectedDay);
-          final eventiGiorno = eventi[giornoSelezionato] ?? [];
+              final giornoSelezionato = _soloData(_selectedDay);
+              final eventiGiorno = eventi[giornoSelezionato] ?? [];
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              AppCard(
-                padding: const EdgeInsets.all(12),
-                child: TableCalendar<Object>(
-                  firstDay: DateTime.utc(2020, 1, 1),
-                  lastDay: DateTime.utc(2035, 12, 31),
-                  focusedDay: _focusedDay,
-                  startingDayOfWeek: StartingDayOfWeek.monday,
-                  selectedDayPredicate: (day) =>
-                      isSameDay(day, _selectedDay),
-                  eventLoader: (day) => eventi[_soloData(day)] ?? [],
-                  onDaySelected: (selectedDay, focusedDay) {
-                    setState(() {
-                      _selectedDay = selectedDay;
-                      _focusedDay = focusedDay;
-                    });
-                  },
-                  onPageChanged: (focusedDay) {
-                    _focusedDay = focusedDay;
-                  },
-                  calendarStyle: CalendarStyle(
-                    todayDecoration: BoxDecoration(
-                      color: colori.primary.withOpacity(0.25),
-                      shape: BoxShape.circle,
-                    ),
-                    selectedDecoration: BoxDecoration(
-                      color: colori.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    markerDecoration: BoxDecoration(
-                      color: colori.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    markersMaxCount: 3,
-                  ),
-                  headerStyle: HeaderStyle(
-                    formatButtonVisible: false,
-                    titleCentered: true,
-                    leftChevronIcon: Icon(
-                      Icons.chevron_left,
-                      color: colori.primary,
-                    ),
-                    rightChevronIcon: Icon(
-                      Icons.chevron_right,
-                      color: colori.primary,
-                    ),
-                    titleTextStyle:
-                        tema.textTheme.titleMedium?.copyWith(
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                children: [
+                  AppCard(
+                    padding: const EdgeInsets.all(12),
+                    child: TableCalendar<Object>(
+                      locale: 'it_IT',
+                      firstDay: DateTime.utc(2020, 1, 1),
+                      lastDay: DateTime.utc(2035, 12, 31),
+                      focusedDay: _focusedDay,
+                      startingDayOfWeek: StartingDayOfWeek.monday,
+                      selectedDayPredicate: (day) =>
+                          isSameDay(day, _selectedDay),
+                      eventLoader: (day) => eventi[_soloData(day)] ?? [],
+                      onDaySelected: (selectedDay, focusedDay) {
+                        setState(() {
+                          _selectedDay = selectedDay;
+                          _focusedDay = focusedDay;
+                        });
+                      },
+                      onPageChanged: (focusedDay) {
+                        _focusedDay = focusedDay;
+                      },
+                      calendarStyle: CalendarStyle(
+                        todayDecoration: BoxDecoration(
+                          color: colori.primary.withOpacity(0.25),
+                          shape: BoxShape.circle,
+                        ),
+                        selectedDecoration: BoxDecoration(
+                          color: colori.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        markerDecoration: BoxDecoration(
+                          color: colori.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        markersMaxCount: 3,
+                      ),
+                      headerStyle: HeaderStyle(
+                        formatButtonVisible: false,
+                        titleCentered: true,
+                        leftChevronIcon: Icon(
+                          Icons.chevron_left,
+                          color: colori.primary,
+                        ),
+                        rightChevronIcon: Icon(
+                          Icons.chevron_right,
+                          color: colori.primary,
+                        ),
+                        titleTextStyle: tema.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: colori.primary,
                             ) ??
                             const TextStyle(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Sessioni del giorno',
-                      style: tema.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
-                  Text(
-                    _formattaDataBreve(giornoSelezionato),
-                    style: tema.textTheme.bodySmall?.copyWith(
-                      color: colori.primary.withOpacity(0.7),
-                    ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Sessioni del giorno',
+                          style: tema.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        _formattaDataBreve(giornoSelezionato),
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: colori.primary.withOpacity(0.7),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (eventiGiorno.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: colori.primary.withOpacity(0.06),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                        color: colori.primary.withOpacity(0.2)),
-                  ),
-                  child: Text(
-                    'Nessuna sessione completata in questo giorno.',
-                    style: tema.textTheme.bodyMedium?.copyWith(
-                      color: colori.primary.withOpacity(0.7),
-                    ),
-                  ),
-                )
-              else
-                for (final evento in eventiGiorno)
-                  if (evento is SessioneCalendario)
-                    _CardSessioneCalendario(
-                      evento: evento,
-                      archivio: archivio,
+                  const SizedBox(height: 8),
+                  if (eventiGiorno.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: colori.primary.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(16),
+                        border:
+                            Border.all(color: colori.primary.withOpacity(0.2)),
+                      ),
+                      child: Text(
+                        'Nessuna sessione completata in questo giorno.',
+                        style: tema.textTheme.bodyMedium?.copyWith(
+                          color: colori.primary.withOpacity(0.7),
+                        ),
+                      ),
                     )
-                  else if (evento is WorkoutSessioneRemota)
-                    _CardSessioneRemota(sessione: evento),
-            ],
-          );
-        },
+                  else
+                    for (final evento in eventiGiorno)
+                      if (evento is SessioneCalendario)
+                        _CardSessioneCalendario(
+                          evento: evento,
+                          archivio: archivio,
+                        )
+                      else if (evento is WorkoutSessioneRemota)
+                        _CardSessioneRemota(sessione: evento),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -259,8 +259,7 @@ class _CardSessioneCalendario extends StatelessWidget {
                       color: colori.primary.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child:
-                        Icon(Icons.fitness_center, color: colori.primary),
+                    child: Icon(Icons.fitness_center, color: colori.primary),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -282,7 +281,7 @@ class _CardSessioneCalendario extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '$totaleSet set • $totaleEsercizi esercizi',
+                          '$totaleSet serie • $totaleEsercizi ${totaleEsercizi == 1 ? "esercizio" : "esercizi"}',
                           style: tema.textTheme.bodySmall?.copyWith(
                             color: colori.primary.withOpacity(0.7),
                           ),
@@ -297,7 +296,7 @@ class _CardSessioneCalendario extends StatelessWidget {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      'Nessun set registrato.',
+                      'Nessuna serie registrata.',
                       style: tema.textTheme.bodySmall?.copyWith(
                         color: colori.primary.withOpacity(0.7),
                       ),
@@ -376,8 +375,7 @@ class _CardSessioneRemota extends StatelessWidget {
                   color: colori.secondary.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.cloud_done_outlined,
-                    color: colori.secondary),
+                child: Icon(Icons.cloud_done_outlined, color: colori.secondary),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -420,7 +418,7 @@ class _CardSessioneRemota extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '$totaleSet set • $totaleEsercizi esercizi',
+                      '$totaleSet serie • $totaleEsercizi ${totaleEsercizi == 1 ? "esercizio" : "esercizi"}',
                       style: tema.textTheme.bodySmall?.copyWith(
                         color: colori.secondary.withOpacity(0.8),
                       ),
@@ -435,7 +433,7 @@ class _CardSessioneRemota extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Nessun set registrato.',
+                  'Nessuna serie registrata.',
                   style: tema.textTheme.bodySmall?.copyWith(
                     color: colori.secondary.withOpacity(0.7),
                   ),
@@ -509,7 +507,7 @@ class _DettaglioEsercizioRemoto extends StatelessWidget {
     final tempo = s.tempoSec == null ? null : '${s.tempoSec}s';
     final parti = <String>[
       'S${s.serieIndex}',
-      '${s.ripetizioni} rep',
+      '${s.ripetizioni} rip.',
       if (peso != null) peso,
       if (rpe != null) rpe,
       if (tempo != null) tempo,
@@ -526,7 +524,7 @@ class _DettaglioEsercizio extends StatelessWidget {
     required this.serie,
   });
 
-  final EserciziData esercizio;
+  final String esercizio;
   final List<SerieRegistrateData> serie;
 
   @override
@@ -540,7 +538,7 @@ class _DettaglioEsercizio extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            esercizio.nome,
+            esercizio,
             style: tema.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w800,
             ),
@@ -570,7 +568,7 @@ class _DettaglioEsercizio extends StatelessWidget {
         record.secondiTempo == null ? null : '${record.secondiTempo}s';
     final parti = <String>[
       'S${record.indiceSerie}',
-      '${record.ripetizioni} rep',
+      '${record.ripetizioniTesto ?? record.ripetizioni} rip.',
       if (peso != null) peso,
       if (rpe != null) rpe,
       if (tempo != null) tempo,
@@ -613,7 +611,7 @@ class _ChipSerieCalendario extends StatelessWidget {
 class _GruppoSerieEsercizio {
   _GruppoSerieEsercizio(this.esercizio);
 
-  final EserciziData esercizio;
+  final String esercizio;
   final List<SerieRegistrateData> serie = [];
 }
 
@@ -622,14 +620,14 @@ List<_GruppoSerieEsercizio> _raggruppaSerie(
 ) {
   final mappa = <int, _GruppoSerieEsercizio>{};
   for (final record in serie) {
-    final id = record.esercizio.id;
+    final id = record.serie.esercizioId;
     final gruppo = mappa.putIfAbsent(
       id,
-      () => _GruppoSerieEsercizio(record.esercizio),
+      () => _GruppoSerieEsercizio(record.nomeEsercizio),
     );
     gruppo.serie.add(record.serie);
   }
   final lista = mappa.values.toList()
-    ..sort((a, b) => a.esercizio.nome.compareTo(b.esercizio.nome));
+    ..sort((a, b) => a.esercizio.compareTo(b.esercizio));
   return lista;
 }

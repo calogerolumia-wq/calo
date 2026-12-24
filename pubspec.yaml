@@ -88,6 +88,12 @@ flutter:
   assets:
     - assets/esercizi/
     - assets/icon/icon.png
+    - assets/anatomy/
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware

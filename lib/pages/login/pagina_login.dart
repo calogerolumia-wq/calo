@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../database/archivio_locale.dart';
 import '../../stato/fornitori.dart';
@@ -120,232 +119,222 @@ class _PaginaLoginState extends ConsumerState<PaginaLogin> {
         children: [
           const GymBackground(variant: GymBackgroundVariant.vignette),
           SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.xl,
-            AppSpacing.lg,
-            AppSpacing.xl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Brand mark
-              Row(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.xl,
+                AppSpacing.lg,
+                AppSpacing.xl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: c.secondary.withOpacity(0.35),
-                          blurRadius: 24,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.asset(
-                        'assets/icon/icon.png',
-                        width: 68,
-                        height: 68,
-                        fit: BoxFit.cover,
+                  // Brand mark
+                  Row(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                            color: c.primary,
+                            borderRadius: BorderRadius.circular(18)),
+                        child: const Icon(Icons.fitness_center_rounded,
+                            color: Color(0xFFD2FC21), size: 32),
                       ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            RichText(
+                              text: TextSpan(
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: c.onSurface,
+                                ),
+                                children: [
+                                  const TextSpan(text: 'Gym'),
+                                  TextSpan(
+                                    text: 'Pulse',
+                                    style: TextStyle(color: c.secondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Schede, allenamenti e progressi.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: c.onSurface.withOpacity(0.55),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  Text(
+                    'Accedi',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Usa le tue credenziali per continuare.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: c.onSurface.withOpacity(0.60),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // ─── Account salvati ─────────────────────────────────────────
+                  if (_credenziali.isNotEmpty) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        RichText(
-                          text: TextSpan(
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: c.onSurface,
-                            ),
-                            children: [
-                              const TextSpan(text: 'Gym'),
-                              TextSpan(
-                                text: 'Pulse',
-                                style: TextStyle(color: c.secondary),
-                              ),
-                            ],
+                        Text(
+                          'Account salvati',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: c.onSurface.withOpacity(0.75),
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Allenati più forte, ogni giorno.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: c.onSurface.withOpacity(0.55),
-                            fontWeight: FontWeight.w600,
+                        TextButton.icon(
+                          onPressed: () => _apriGestioneAccount(context),
+                          icon: const Icon(Icons.manage_accounts_outlined,
+                              size: 16),
+                          label: const Text('Gestisci'),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            textStyle: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    AppCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (int i = 0; i < _credenziali.length; i++) ...[
+                            _AccountTile(
+                              cred: _credenziali[i],
+                              selezionata:
+                                  _selezionata?.id == _credenziali[i].id,
+                              onTap: () => _applicaCredenziale(_credenziali[i]),
+                            ),
+                            if (i < _credenziali.length - 1)
+                              Divider(
+                                height: 1,
+                                indent: AppSpacing.lg + 44,
+                                color: c.outline.withOpacity(0.5),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Row(
+                      children: [
+                        Expanded(
+                            child: Divider(color: c.outline.withOpacity(0.5))),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm),
+                          child: Text(
+                            'oppure inserisci le credenziali',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: c.onSurface.withOpacity(0.40),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                            child: Divider(color: c.outline.withOpacity(0.5))),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+
+                  // ─── Form ────────────────────────────────────────────────────
+                  AppCard(
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextFormField(
+                            controller: _usernameController,
+                            decoration: const InputDecoration(
+                              labelText: 'Username o email',
+                              prefixIcon: Icon(Icons.person_outline),
+                            ),
+                            textInputAction: TextInputAction.next,
+                            onChanged: (_) {
+                              if (_selezionata != null) {
+                                setState(() => _selezionata = null);
+                              }
+                            },
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return 'Inserisci username o email';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          TextFormField(
+                            controller: _passwordController,
+                            obscureText: _obscure,
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _obscure = !_obscure),
+                              ),
+                            ),
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _eseguiLogin(),
+                            validator: (v) {
+                              if (v == null || v.isEmpty) {
+                                return 'Inserisci la password';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          if (_errore != null) ...[
+                            AppInlineBanner(
+                              message: _errore!,
+                              icon: Icons.error_outline,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                          ],
+                          AppGradientButton(
+                            label: 'Accedi',
+                            icon: Icons.login,
+                            expand: true,
+                            onPressed: _eseguiLogin,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                'Accedi',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Usa le tue credenziali per continuare.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: c.onSurface.withOpacity(0.60),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-
-              // ─── Account salvati ─────────────────────────────────────────
-              if (_credenziali.isNotEmpty) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Account salvati',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: c.onSurface.withOpacity(0.75),
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => _apriGestioneAccount(context),
-                      icon: const Icon(Icons.manage_accounts_outlined, size: 16),
-                      label: const Text('Gestisci'),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        textStyle: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                AppCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (int i = 0; i < _credenziali.length; i++) ...[
-                        _AccountTile(
-                          cred: _credenziali[i],
-                          selezionata: _selezionata?.id == _credenziali[i].id,
-                          onTap: () => _applicaCredenziale(_credenziali[i]),
-                        ),
-                        if (i < _credenziali.length - 1)
-                          Divider(
-                            height: 1,
-                            indent: AppSpacing.lg + 44,
-                            color: c.outline.withOpacity(0.5),
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  children: [
-                    Expanded(child: Divider(color: c.outline.withOpacity(0.5))),
-                    Padding(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                      child: Text(
-                        'oppure inserisci le credenziali',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: c.onSurface.withOpacity(0.40),
-                        ),
-                      ),
-                    ),
-                    Expanded(child: Divider(color: c.outline.withOpacity(0.5))),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.lg),
-              ],
-
-              // ─── Form ────────────────────────────────────────────────────
-              AppCard(
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextFormField(
-                        controller: _usernameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Username o email',
-                          prefixIcon: Icon(Icons.person_outline),
-                        ),
-                        textInputAction: TextInputAction.next,
-                        onChanged: (_) {
-                          if (_selezionata != null) {
-                            setState(() => _selezionata = null);
-                          }
-                        },
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return 'Inserisci username o email';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscure,
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscure
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
-                            ),
-                            onPressed: () =>
-                                setState(() => _obscure = !_obscure),
-                          ),
-                        ),
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _eseguiLogin(),
-                        validator: (v) {
-                          if (v == null || v.isEmpty) {
-                            return 'Inserisci la password';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      if (_errore != null) ...[
-                        AppInlineBanner(
-                          message: _errore!,
-                          icon: Icons.error_outline,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      AppGradientButton(
-                        label: 'Accedi',
-                        icon: Icons.login,
-                        expand: true,
-                        onPressed: _eseguiLogin,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
           ),
         ],
       ),
@@ -373,16 +362,15 @@ class _AccountTile extends StatelessWidget {
     final displayName = cred.nomeVisualizzato?.isNotEmpty == true
         ? cred.nomeVisualizzato!
         : cred.username;
-    final initiale = displayName.isNotEmpty
-        ? displayName[0].toUpperCase()
-        : '?';
+    final initiale =
+        displayName.isNotEmpty ? displayName[0].toUpperCase() : '?';
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(24),
       child: Container(
-        padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md, vertical: 12),
+        padding:
+            const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 12),
         decoration: selezionata
             ? BoxDecoration(
                 color: c.primary.withOpacity(0.06),
@@ -403,8 +391,10 @@ class _AccountTile extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 initiale,
-                style: GoogleFonts.syne(
-                  color: selezionata ? c.primary : c.onSurface.withOpacity(0.65),
+                style: TextStyle(
+                  fontFamily: 'Figtree',
+                  color:
+                      selezionata ? c.primary : c.onSurface.withOpacity(0.65),
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
                 ),
@@ -434,8 +424,7 @@ class _AccountTile extends StatelessWidget {
               ),
             ),
             if (selezionata)
-              Icon(Icons.check_circle_rounded,
-                  size: 18, color: c.primary),
+              Icon(Icons.check_circle_rounded, size: 18, color: c.primary),
           ],
         ),
       ),
@@ -531,7 +520,8 @@ class _GestioneAccountSheet extends StatelessWidget {
                             backgroundColor: c.primary.withOpacity(0.10),
                             child: Text(
                               initiale,
-                              style: GoogleFonts.syne(
+                              style: TextStyle(
+                                fontFamily: 'Figtree',
                                 color: c.primary,
                                 fontWeight: FontWeight.w700,
                               ),

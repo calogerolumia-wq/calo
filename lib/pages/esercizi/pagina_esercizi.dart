@@ -1,5 +1,7 @@
+import '../../ui/anatomia.dart';
+import '../../utils/catalogo_anatomico.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/esercizio_remoto.dart';
@@ -15,6 +17,7 @@ class PaginaEsercizi extends ConsumerStatefulWidget {
 
 class _PaginaEserciziState extends ConsumerState<PaginaEsercizi> {
   final _ricercaController = TextEditingController();
+  bool _illustrazioni = false;
   String? _attrezzo;
   String? _gruppo;
 
@@ -27,7 +30,15 @@ class _PaginaEserciziState extends ConsumerState<PaginaEsercizi> {
   List<EsercizioRemoto> _filtra(List<EsercizioRemoto> tutti) {
     final q = _ricercaController.text.toLowerCase().trim();
     return tutti.where((e) {
-      if (q.isNotEmpty && !e.nome.toLowerCase().contains(q)) return false;
+      if (q.isNotEmpty &&
+          !normalizza([e.nome, e.attrezzo, e.gruppoMuscolare, e.muscoloTarget]
+                  .whereType<String>()
+                  .join(' '))
+              .contains(normalizza(q)) &&
+          !(illustrazionePer(e.nome,
+                      attrezzo: e.attrezzo, gruppo: e.gruppoMuscolare)
+                  ?.contiene(q) ??
+              false)) return false;
       if (_attrezzo != null &&
           e.attrezzo?.toUpperCase() != _attrezzo!.toUpperCase()) return false;
       if (_gruppo != null &&
@@ -47,263 +58,214 @@ class _PaginaEserciziState extends ConsumerState<PaginaEsercizi> {
   @override
   Widget build(BuildContext context) {
     final cfg = ref.watch(fornitoreConfigurazioneApp);
-    if (!cfg.featureEsercizi) return const FeatureDisabilitata(titolo: 'Archivio esercizi');
+    if (!cfg.featureEsercizi)
+      return const FeatureDisabilitata(titolo: 'Archivio esercizi');
 
     final asyncEsercizi = ref.watch(fornitoreEserciziRemoti);
     final tuttiEsercizi = asyncEsercizi.valueOrNull ?? [];
 
-    final attrezzi = tuttiEsercizi
-        .map((e) => e.attrezzo)
-        .whereType<String>()
-        .toSet()
-        .toList()
+    final attrezzi = {
+      ...tuttiEsercizi.map((e) => e.attrezzo).whereType<String>(),
+      ...catalogoAnatomico.map((m) => m.attrezzo)
+    }.toList()
       ..sort();
-    final gruppi = tuttiEsercizi
-        .map((e) => e.gruppoMuscolare)
-        .whereType<String>()
-        .toSet()
-        .toList()
+    final gruppi = {
+      ...tuttiEsercizi.map((e) => e.gruppoMuscolare).whereType<String>(),
+      ...catalogoAnatomico.map((m) => m.gruppo)
+    }.toList()
       ..sort();
-
     final esercizi = _filtra(tuttiEsercizi);
-
-    final theme = Theme.of(context);
-    final c = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
+    final figure = catalogoAnatomico
+        .where((m) =>
+            (_gruppo == null || m.gruppo == _gruppo) &&
+            (_attrezzo == null || m.attrezzo == _attrezzo) &&
+            m.contiene(_ricercaController.text))
+        .toList();
+    final attivi = [_gruppo, _attrezzo].whereType<String>().toList();
+    final totale = _illustrazioni ? figure.length : esercizi.length;
     return Scaffold(
-      body: Stack(
-        children: [
-          const GymBackground(),
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                elevation: 0,
-                scrolledUnderElevation: 2,
-                backgroundColor: c.surface.withOpacity(0.96),
-                surfaceTintColor: Colors.transparent,
-                leading: const Padding(
-                  padding: EdgeInsets.only(left: 8),
-                  child: _BackChipEsercizi(),
-                ),
-                leadingWidth: 56,
-                titleSpacing: 4,
-                title: const Text('Esercizi'),
-              ),
-
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                  ),
+        appBar: AppBar(title: const Text('Esercizi')),
+        body: SafeArea(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Catalogo esercizi',
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          color: c.onSurface,
-                          letterSpacing: -0.4,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Sfoglia il catalogo esercizi.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: c.onSurface
-                              .withOpacity(isDark ? 0.72 : 0.70),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      _SearchField(
-                        controller: _ricercaController,
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                  ),
-                  child: AppCard(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    radius: BorderRadius.circular(AppRadius.xl),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final twoCols = constraints.maxWidth >= 360;
-
-                        final attrezzoField = DropdownButtonFormField<String?>(
-                          value: attrezzi.contains(_attrezzo) ? _attrezzo : null,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'Attrezzo'),
-                          items: [
-                            const DropdownMenuItem<String?>(
-                              value: null,
-                              child: Text('Tutti'),
-                            ),
-                            ...attrezzi.map((a) => DropdownMenuItem<String?>(
-                                  value: a,
-                                  child: Text(_label(a)),
-                                )),
-                          ],
-                          onChanged: (v) => setState(() => _attrezzo = v),
-                        );
-
-                        final gruppoField = DropdownButtonFormField<String?>(
-                          value: gruppi.contains(_gruppo) ? _gruppo : null,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                              labelText: 'Gruppo muscolare'),
-                          items: [
-                            const DropdownMenuItem<String?>(
-                              value: null,
-                              child: Text('Tutti'),
-                            ),
-                            ...gruppi.map((g) => DropdownMenuItem<String?>(
-                                  value: g,
-                                  child: Text(_label(g)),
-                                )),
-                          ],
-                          onChanged: (v) => setState(() => _gruppo = v),
-                        );
-
-                        if (twoCols) {
-                          return Row(children: [
-                            Expanded(child: attrezzoField),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(child: gruppoField),
-                          ]);
-                        }
-                        return Column(children: [
-                          attrezzoField,
-                          const SizedBox(height: AppSpacing.md),
-                          gruppoField,
-                        ]);
-                      },
-                    ),
-                  ),
-                ),
-              ),
-
-              asyncEsercizi.when(
-                loading: () => const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                error: (e, _) => SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Text(
-                        'Errore nel caricamento degli esercizi.',
-                        style: theme.textTheme.bodyMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                ),
-                data: (_) {
-                  if (esercizi.isEmpty) {
-                    return SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                        child: AppCard(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          radius: BorderRadius.circular(AppRadius.xl),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.search_off_rounded,
-                                size: 30,
-                                color: c.onSurface.withOpacity(0.70),
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              Text(
-                                'Nessun esercizio trovato',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Prova a cambiare filtri o ricerca.',
-                                style: theme.textTheme.bodySmall,
-                                textAlign: TextAlign.center,
-                              ),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _SearchField(
+                            controller: _ricercaController,
+                            onChanged: (_) => setState(() {})),
+                        const SizedBox(height: 8),
+                        SegmentedButton<bool>(
+                            showSelectedIcon: false,
+                            style: SegmentedButton.styleFrom(
+                                selectedBackgroundColor:
+                                    Theme.of(context).colorScheme.primary,
+                                selectedForegroundColor: Colors.white),
+                            segments: const [
+                              ButtonSegment(
+                                  value: false, label: Text('Palestra')),
+                              ButtonSegment(
+                                  value: true, label: Text('Illustrazioni'))
                             ],
-                          ),
-                        ).animate().fadeIn(duration: 220.ms).slideY(
-                            begin: 0.04, end: 0),
-                      ),
-                    );
-                  }
-
-                  return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.sm,
-                      AppSpacing.lg,
-                      120,
-                    ),
-                    sliver: SliverList.builder(
-                      itemCount: esercizi.length,
-                      itemBuilder: (context, index) {
-                        return _EsercizioTile(
-                          esercizio: esercizi[index],
-                        ).animate().fadeIn(
-                              duration: 320.ms,
-                              delay: (28 * index).ms,
-                            );
-                      },
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BackChipEsercizi extends StatelessWidget {
-  const _BackChipEsercizi();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    if (!Navigator.of(context).canPop()) return const SizedBox.shrink();
-    return Material(
-      color: c.surfaceVariant.withOpacity(0.7),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: () => Navigator.of(context).maybePop(),
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(Icons.arrow_back_rounded,
-              size: 20, color: c.onSurface.withOpacity(0.85)),
-        ),
-      ),
-    );
+                            selected: {_illustrazioni},
+                            onSelectionChanged: (v) =>
+                                setState(() => _illustrazioni = v.first)),
+                        Row(children: [
+                          Expanded(
+                              child: Text(
+                                  !_illustrazioni && asyncEsercizi.isLoading
+                                      ? 'Caricamento…'
+                                      : !_illustrazioni &&
+                                              asyncEsercizi.hasError
+                                          ? 'Catalogo non disponibile'
+                                          : '$totale ${totale == 1 ? "risultato" : "risultati"}',
+                                  style:
+                                      Theme.of(context).textTheme.labelLarge)),
+                          TextButton.icon(
+                              icon: const Icon(Icons.tune),
+                              label: Text(attivi.isEmpty
+                                  ? 'Filtri'
+                                  : 'Filtri (${attivi.length})'),
+                              onPressed: () {
+                                FocusScope.of(context).unfocus();
+                                String? gruppo = _gruppo, attrezzo = _attrezzo;
+                                showModalBottomSheet<void>(
+                                    context: context,
+                                    showDragHandle: true,
+                                    isScrollControlled: true,
+                                    useSafeArea: true,
+                                    builder: (ctx) => SafeArea(
+                                        child: SingleChildScrollView(
+                                            padding: const EdgeInsets.fromLTRB(
+                                                20, 8, 20, 20),
+                                            child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  Text('Filtri',
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .titleLarge),
+                                                  const SizedBox(height: 20),
+                                                  for (final f in [
+                                                    (
+                                                      nome: 'Muscolo',
+                                                      valori: gruppi,
+                                                      valore: gruppo
+                                                    ),
+                                                    (
+                                                      nome: 'Attrezzo',
+                                                      valori: attrezzi,
+                                                      valore: attrezzo
+                                                    )
+                                                  ])
+                                                    Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .only(
+                                                                bottom: 18),
+                                                        child: DropdownButtonFormField<
+                                                                String>(
+                                                            initialValue: f
+                                                                    .valore ??
+                                                                '',
+                                                            isExpanded: true,
+                                                            decoration: InputDecoration(
+                                                                labelText:
+                                                                    f.nome,
+                                                                floatingLabelBehavior:
+                                                                    FloatingLabelBehavior
+                                                                        .always),
+                                                            items: [
+                                                              const DropdownMenuItem(
+                                                                  value: '',
+                                                                  child: Text(
+                                                                      'Tutti')),
+                                                              for (final v
+                                                                  in f.valori)
+                                                                DropdownMenuItem(
+                                                                    value: v,
+                                                                    child: Text(
+                                                                        _label(
+                                                                            v)))
+                                                            ],
+                                                            onChanged: (v) {
+                                                              final nuovo =
+                                                                  v == ''
+                                                                      ? null
+                                                                      : v;
+                                                              if (f.nome ==
+                                                                  'Muscolo') {
+                                                                gruppo = nuovo;
+                                                              } else {
+                                                                attrezzo =
+                                                                    nuovo;
+                                                              }
+                                                            })),
+                                                  FilledButton(
+                                                      onPressed: () {
+                                                        setState(() {
+                                                          _gruppo = gruppo;
+                                                          _attrezzo = attrezzo;
+                                                        });
+                                                        Navigator.pop(ctx);
+                                                      },
+                                                      child: const Text(
+                                                          'Applica filtri')),
+                                                  TextButton(
+                                                      onPressed: () {
+                                                        setState(() {
+                                                          _gruppo = null;
+                                                          _attrezzo = null;
+                                                        });
+                                                        Navigator.pop(ctx);
+                                                      },
+                                                      child: const Text(
+                                                          'Azzera filtri'))
+                                                ]))));
+                              })
+                        ]),
+                        if (attivi.isNotEmpty)
+                          SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(children: [
+                                for (final f in attivi)
+                                  InputChip(
+                                      label: Text(_label(f)),
+                                      onDeleted: () => setState(() {
+                                            if (f == _gruppo) {
+                                              _gruppo = null;
+                                            } else {
+                                              _attrezzo = null;
+                                            }
+                                          }))
+                              ])),
+                      ])),
+              Expanded(
+                  child: _illustrazioni
+                      ? GrigliaAnatomica(risultati: figure)
+                      : asyncEsercizi.when(
+                          loading: () =>
+                              const Center(child: CircularProgressIndicator()),
+                          error: (_, __) => Center(
+                              child: OutlinedButton(
+                                  onPressed: () =>
+                                      ref.invalidate(fornitoreEserciziRemoti),
+                                  child: const Text('Riprova'))),
+                          data: (_) => esercizi.isEmpty
+                              ? const Center(
+                                  child: Text('Nessun esercizio trovato'))
+                              : ListView.builder(
+                                  keyboardDismissBehavior:
+                                      ScrollViewKeyboardDismissBehavior.onDrag,
+                                  padding: const EdgeInsets.all(14),
+                                  itemCount: esercizi.length,
+                                  itemBuilder: (_, i) =>
+                                      _EsercizioTile(esercizio: esercizi[i]))))
+            ])));
   }
 }
 
@@ -326,8 +288,7 @@ class _SearchField extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surface.withOpacity(isDark ? 0.92 : 0.96),
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border:
-            Border.all(color: c.outline.withOpacity(isDark ? 0.55 : 0.80)),
+        border: Border.all(color: c.outline.withOpacity(isDark ? 0.55 : 0.80)),
         boxShadow: [
           BoxShadow(
             color: c.shadow.withOpacity(isDark ? 0.10 : 0.06),
@@ -339,11 +300,20 @@ class _SearchField extends StatelessWidget {
       child: TextField(
         controller: controller,
         onChanged: onChanged,
-        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        style:
+            theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
         decoration: InputDecoration(
-          hintText: 'Cerca per nome',
-          prefixIcon:
-              Icon(Icons.search, color: c.onSurface.withOpacity(0.70)),
+          hintText: 'Nome, muscolo o attrezzo',
+          suffixIcon: controller.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Cancella ricerca',
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    controller.clear();
+                    onChanged('');
+                  }),
+          prefixIcon: Icon(Icons.search, color: c.onSurface.withOpacity(0.70)),
           border: InputBorder.none,
           filled: false,
           contentPadding:
@@ -370,27 +340,22 @@ class _EsercizioTile extends StatelessWidget {
     final theme = Theme.of(context);
     final c = theme.colorScheme;
 
-    Widget fallback() => Container(
-          width: 54,
-          height: 54,
-          color: c.surfaceVariant.withOpacity(0.7),
-          child: Icon(Icons.fitness_center,
-              color: c.onSurface.withOpacity(0.65)),
-        );
-
-    final immagine = esercizio.immagineUrl != null
-        ? Image.network(
-            esercizio.immagineUrl!,
-            width: 54,
-            height: 54,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => fallback(),
-          )
-        : fallback();
+    final immagine = FotoEsercizio(
+        nome: esercizio.nome,
+        url: esercizio.immagineUrl,
+        gruppo: esercizio.gruppoMuscolare,
+        attrezzo: esercizio.attrezzo,
+        width: 96,
+        height: 74);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: AppCard(
+        onTap: () => mostraEsercizio(context, esercizio.nome,
+            url: esercizio.immagineUrl,
+            gruppo: esercizio.gruppoMuscolare,
+            attrezzo: esercizio.attrezzo,
+            descrizione: esercizio.descrizione),
         padding: const EdgeInsets.all(AppSpacing.md),
         radius: BorderRadius.circular(AppRadius.xl),
         child: Column(
@@ -405,12 +370,15 @@ class _EsercizioTile extends StatelessWidget {
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(
-                    esercizio.nome,
+                    nomeVisibile(esercizio.nome,
+                        attrezzo: esercizio.attrezzo,
+                        gruppo: esercizio.gruppoMuscolare),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
+                Icon(Icons.zoom_in_rounded, color: c.onSurfaceVariant),
               ],
             ),
             if (esercizio.descrizione != null ||
@@ -460,8 +428,7 @@ class _EtichettaEsercizio extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surfaceVariant.withOpacity(isDark ? 0.55 : 1.0),
         borderRadius: BorderRadius.circular(999),
-        border:
-            Border.all(color: c.outline.withOpacity(isDark ? 0.40 : 0.55)),
+        border: Border.all(color: c.outline.withOpacity(isDark ? 0.40 : 0.55)),
       ),
       child: Text(
         testo,

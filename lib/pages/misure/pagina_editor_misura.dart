@@ -1,11 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/misurazione_remota.dart';
 import '../../stato/fornitori.dart';
 import '../../ui/app_ui.dart';
-import '../../utils/navigazione.dart';
-import 'pagina_misure.dart';
+import '../../utils/decimali.dart';
 
 class PaginaEditorMisura extends ConsumerStatefulWidget {
   const PaginaEditorMisura({super.key});
@@ -15,6 +14,7 @@ class PaginaEditorMisura extends ConsumerStatefulWidget {
 }
 
 class _PaginaEditorMisuraState extends ConsumerState<PaginaEditorMisura> {
+  bool _salvataggio = false;
   final _formKey = GlobalKey<FormState>();
   final _pesoController = TextEditingController();
   final _massaGrassaController = TextEditingController();
@@ -57,18 +57,22 @@ class _PaginaEditorMisuraState extends ConsumerState<PaginaEditorMisura> {
                       const SizedBox(height: AppSpacing.lg),
                       TextFormField(
                         controller: _pesoController,
-                        decoration: const InputDecoration(labelText: 'Peso (kg)'),
-                        keyboardType: TextInputType.number,
-                        validator: (valore) => valore == null || valore.isEmpty
-                            ? 'Inserisci il peso'
-                            : null,
+                        decoration: const InputDecoration(
+                            labelText: 'Peso (kg) · obbligatorio'),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        validator: (v) =>
+                            verificaMisura(v, peso: true, percentuale: false),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       TextFormField(
                         controller: _massaGrassaController,
-                        decoration:
-                            const InputDecoration(labelText: 'Massa grassa (%)'),
-                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                            labelText: 'Massa grassa (%)'),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        validator: (v) =>
+                            verificaMisura(v, peso: false, percentuale: true),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Row(
@@ -76,9 +80,13 @@ class _PaginaEditorMisuraState extends ConsumerState<PaginaEditorMisura> {
                           Expanded(
                             child: TextFormField(
                               controller: _pettoController,
-                              decoration:
-                                  const InputDecoration(labelText: 'Petto (cm)'),
-                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                  labelText: 'Petto (cm)'),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              validator: (v) => verificaMisura(v,
+                                  peso: false, percentuale: false),
                             ),
                           ),
                           const SizedBox(width: AppSpacing.md),
@@ -87,7 +95,11 @@ class _PaginaEditorMisuraState extends ConsumerState<PaginaEditorMisura> {
                               controller: _vitaController,
                               decoration:
                                   const InputDecoration(labelText: 'Vita (cm)'),
-                              keyboardType: TextInputType.number,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              validator: (v) => verificaMisura(v,
+                                  peso: false, percentuale: false),
                             ),
                           ),
                         ],
@@ -95,8 +107,12 @@ class _PaginaEditorMisuraState extends ConsumerState<PaginaEditorMisura> {
                       const SizedBox(height: AppSpacing.md),
                       TextFormField(
                         controller: _cosciaController,
-                        decoration: const InputDecoration(labelText: 'Coscia (cm)'),
-                        keyboardType: TextInputType.number,
+                        decoration:
+                            const InputDecoration(labelText: 'Coscia (cm)'),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        validator: (v) =>
+                            verificaMisura(v, peso: false, percentuale: false),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       TextFormField(
@@ -126,7 +142,7 @@ class _PaginaEditorMisuraState extends ConsumerState<PaginaEditorMisura> {
                   label: 'Salva misura',
                   icon: Icons.check_rounded,
                   expand: true,
-                  onPressed: () => _salvaMisura(context),
+                  onPressed: _salvataggio ? null : () => _salvaMisura(context),
                 ),
               ],
             ),
@@ -150,23 +166,30 @@ class _PaginaEditorMisuraState extends ConsumerState<PaginaEditorMisura> {
 
   Future<void> _salvaMisura(BuildContext context) async {
     if (!_formKey.currentState!.validate()) return;
-    final peso = double.tryParse(_pesoController.text);
+    final peso = leggiDecimale(_pesoController.text);
     if (peso == null) return;
 
     final misura = MisurazioneRemota(
       id: 0,
       date: _data,
       peso: peso,
-      bodyFatPercent: double.tryParse(_massaGrassaController.text),
-      petto: double.tryParse(_pettoController.text),
-      vita: double.tryParse(_vitaController.text),
-      coscia: double.tryParse(_cosciaController.text),
+      bodyFatPercent: leggiDecimale(_massaGrassaController.text),
+      petto: leggiDecimale(_pettoController.text),
+      vita: leggiDecimale(_vitaController.text),
+      coscia: leggiDecimale(_cosciaController.text),
       note: _noteController.text.isEmpty ? null : _noteController.text,
     );
 
-    await ref.read(fornitureMisurazioniRemote.notifier).crea(misura);
-    if (context.mounted) {
-      vaiAllaPaginaPrincipale(context, const PaginaMisure());
+    setState(() => _salvataggio = true);
+    try {
+      await ref.read(fornitureMisurazioniRemote.notifier).crea(misura);
+      if (context.mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (context.mounted)
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Salvataggio non riuscito. Riprova.')));
+    } finally {
+      if (mounted) setState(() => _salvataggio = false);
     }
   }
 

@@ -1,4 +1,7 @@
-﻿import 'package:drift/drift.dart' hide Column;
+import '../../utils/catalogo_anatomico.dart';
+import '../../utils/immagini_esercizi.dart';
+import 'dart:io';
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -2394,7 +2397,7 @@ class _PannelloAggiungiEsercizioState extends State<_PannelloAggiungiEsercizio> 
         e.gruppoMuscolare.etichetta,
         e.attrezzo.etichetta,
       ].join(' ').toLowerCase();
-      return testo.contains(query);
+      return normalizza(testo).contains(normalizza(query)) || (illustrazionePer(e.nome,attrezzo:e.attrezzo.name,gruppo:e.gruppoMuscolare.name)?.contiene(query) ?? false);
     }).toList();
   }
 
@@ -2456,11 +2459,7 @@ class _PannelloAggiungiEsercizioState extends State<_PannelloAggiungiEsercizio> 
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: selezionato
-                                    ? Theme.of(context)
-                                        .colorScheme
-                                        .primary
-                                        .withOpacity(0.12)
+                                color: selezionato ? Theme.of(context).colorScheme.primaryContainer
                                     : Theme.of(context).colorScheme.surface,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
@@ -2475,19 +2474,9 @@ class _PannelloAggiungiEsercizioState extends State<_PannelloAggiungiEsercizio> 
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(
-                                    Icons.fitness_center,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                  ),
+                                  _Miniatura(esercizio),
                                   const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          esercizio.nome,
+                                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(esercizio.nome,
                                           style: Theme.of(context)
                                               .textTheme
                                               .titleSmall
@@ -2833,5 +2822,18 @@ class _PannelloAggiungiEsercizioState extends State<_PannelloAggiungiEsercizio> 
         ),
       ),
     );
+  }
+}
+
+class _Miniatura extends StatelessWidget {
+  const _Miniatura(this.esercizio);
+  final EserciziData esercizio;
+  @override
+  Widget build(BuildContext context) {
+    final path=percorsoImmagineEsercizio(esercizio);
+    return ClipRRect(borderRadius:BorderRadius.circular(10),child:Image(
+      image:immagineEAsset(path)?AssetImage(path):FileImage(File(path)) as ImageProvider,
+      width:66,height:54,fit:BoxFit.contain,
+      errorBuilder:(_,__,___)=>const Icon(Icons.fitness_center_rounded)));
   }
 }

@@ -7,9 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database/archivio_locale.dart';
 import '../stato/fornitori.dart';
-import '../ui/app_drawer.dart';
+import 'profilo/pagina_profilo.dart';
 import '../ui/app_ui.dart';
-import 'Impostazioni.dart';
+import '../utils/tema.dart';
+import '../ui/anatomia.dart';
+import '../utils/catalogo_anatomico.dart';
+import '../models/scheda_remota.dart';
 import 'calendario/pagina_calendario_allenamenti.dart';
 import 'esercizi/pagina_esercizi.dart';
 import 'misure/pagina_editor_misura.dart';
@@ -18,190 +21,284 @@ import 'schede/pagina_schede.dart';
 import 'sessione/pagina_sessione.dart';
 import 'sessione/pagina_sessione_in_corso.dart';
 
-class PaginaDashboard extends ConsumerWidget {
+class PaginaDashboard extends ConsumerStatefulWidget {
   const PaginaDashboard({super.key});
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = Theme.of(context).colorScheme;
-    return Scaffold(
-      drawer: const AppDrawer(),
-      backgroundColor: c.background,
-      body: Stack(
-        children: [
-          const GymBackground(),
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              const SliverToBoxAdapter(child: _Header()),
-              _pad(const _StatsStrip(), bottom: AppSpacing.lg),
-              _pad(const _HeroCta(), bottom: AppSpacing.lg),
-              _pad(const _QuickActionsRow(), bottom: AppSpacing.md),
-              _pad(const _ProgressModule()),
-              _pad(const _CalendarioModule()),
-              _pad(const _MisureModule(), bottom: 96),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  ConsumerState<PaginaDashboard> createState() => _DashboardState();
+}
 
-  static SliverPadding _pad(Widget child, {double bottom = AppSpacing.md}) {
-    return SliverPadding(
-      padding: EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, bottom),
-      sliver: SliverToBoxAdapter(child: child),
-    );
+class _DashboardState extends ConsumerState<PaginaDashboard> {
+  int index = 0;
+  int giorno = 0;
+  void apri(int i, {int giornoIniziale = 0}) => setState(() {
+        index = i;
+        giorno = giornoIniziale;
+      });
+  @override
+  Widget build(BuildContext context) {
+    final cfg = ref.watch(fornitoreConfigurazioneApp);
+    final attiva = ref.watch(gestoreSessioneAttiva).valueOrNull;
+    if (cfg.featureSchede) {
+      final attive = ref
+          .watch(fornitoreSchedeRemote)
+          .valueOrNull
+          ?.where((s) => s.avviabile)
+          .toList();
+      if (attive?.length == 1)
+        ref.watch(fornitoreEserciziSchedaRemota(attive!.single.id));
+    }
+    final pagine = <({String titolo, IconData icona, Widget pagina})>[
+      (
+        titolo: 'Oggi',
+        icona: Icons.home_outlined,
+        pagina: _Oggi(
+            onAllenati: (g) => apri(2, giornoIniziale: g),
+            onProfilo: () => apri(4))
+      ),
+      (
+        titolo: 'Schede',
+        icona: Icons.view_agenda_outlined,
+        pagina: const PaginaSchede()
+      ),
+      (
+        titolo: attiva == null ? 'Allenati' : 'Riprendi',
+        icona: Icons.play_arrow_rounded,
+        pagina: PaginaSessione(giornoIniziale: giorno)
+      ),
+      (
+        titolo: 'Progressi',
+        icona: Icons.insights_rounded,
+        pagina: const _Progressi()
+      ),
+      (
+        titolo: 'Profilo',
+        icona: Icons.person_outline,
+        pagina: const PaginaProfilo()
+      ),
+    ];
+    final visibili = [
+      0,
+      if (cfg.featureSchede) 1,
+      if (cfg.featureSchede || attiva != null) 2,
+      3,
+      4
+    ];
+    final corrente = visibili.contains(index) ? index : 0;
+    return PopScope(
+        canPop: corrente == 0,
+        onPopInvokedWithResult: (pop, result) {
+          if (!pop) apri(0);
+        },
+        child: Scaffold(
+            body: pagine[corrente].pagina,
+            bottomNavigationBar: NavigationBar(
+                selectedIndex: visibili.indexOf(corrente),
+                onDestinationSelected: (i) => apri(visibili[i]),
+                destinations: [
+                  for (final n in visibili)
+                    NavigationDestination(
+                        icon: Icon(pagine[n].icona), label: pagine[n].titolo)
+                ])));
   }
 }
 
-// ─── Header ──────────────────────────────────────────────────────────────────
-// Niente blocco scuro: saluto e nome grandi direttamente sullo sfondo chiaro
-// dell'app — toni calmi, tipografia come unico protagonista.
-
-class _Header extends ConsumerWidget {
-  const _Header();
-
+class _Oggi extends ConsumerWidget {
+  const _Oggi({required this.onAllenati, required this.onProfilo});
+  final ValueChanged<int> onAllenati;
+  final VoidCallback onProfilo;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final c = theme.colorScheme;
+    final cfg = ref.watch(fornitoreConfigurazioneApp);
+    final nome =
+        ref.watch(fornitoreUtenteCorrente)?.nome.trim().split(' ').first ?? '';
+    final sessione = ref.watch(gestoreSessioneAttiva);
     final now = DateTime.now();
-    final utente = ref.watch(fornitoreUtenteCorrente);
-    final nomeParti = (utente?.nome ?? '').trim().split(RegExp(r'\s+'));
-    final primoNome = nomeParti.isNotEmpty ? nomeParti.first : '';
-
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                _CircleButton(
-                  icon: Icons.menu_rounded,
-                  onTap: () => Scaffold.of(context).openDrawer(),
-                ),
-                const Spacer(),
-                _TodayPill(date: now),
-                const Spacer(),
-                _CircleButton(
-                  icon: Icons.settings_outlined,
-                  onTap: () => Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(builder: (_) => const Impostazioni()),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              _saluto(now),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: c.onSurface.withOpacity(0.50),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              primoNome.isNotEmpty ? primoNome : _formattaDataBreve(now),
-              style: theme.textTheme.headlineLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-                letterSpacing: -1.0,
-                height: 1.05,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return Scaffold(
+        appBar: AppBar(
+            backgroundColor: pulseInk,
+            foregroundColor: Colors.white,
+            centerTitle: true,
+            title: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.fitness_center_rounded,
+                  color: pulseLime, size: 22),
+              const SizedBox(width: 8),
+              Text('GymPulse',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                      color: Colors.white, fontWeight: FontWeight.w800))
+            ]),
+            actions: [
+              IconButton(
+                  tooltip: 'Profilo',
+                  onPressed: onProfilo,
+                  icon: const Icon(Icons.account_circle_outlined,
+                      color: Colors.white))
+            ]),
+        body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+            children: [
+              Text(_formattaDataBreve(now),
+                  style: theme.textTheme.labelLarge
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text('${_saluto(now)} $nome',
+                  style: theme.textTheme.headlineMedium),
+              const SizedBox(height: 18),
+              sessione.when(
+                  loading: () => const AppSkeleton(height: 155),
+                  error: (_, __) => OutlinedButton(
+                      onPressed: () => ref.invalidate(gestoreSessioneAttiva),
+                      child: const Text('Riprova a caricare la sessione')),
+                  data: (attiva) {
+                    if (attiva != null)
+                      return _Piano(
+                          titolo: 'Sessione attiva',
+                          stato:
+                              'IN CORSO DALLE ${_formattaOrario(attiva.inizio)}',
+                          azione: 'Riprendi sessione',
+                          onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => PaginaSessioneInCorso(
+                                      sessioneId: attiva.id))));
+                    if (!cfg.featureSchede) return const SizedBox.shrink();
+                    return ref.watch(fornitoreSchedeRemote).when(
+                        loading: () => const AppSkeleton(height: 160),
+                        error: (_, __) => OutlinedButton(
+                            onPressed: () =>
+                                ref.invalidate(fornitoreSchedeRemote),
+                            child: const Text('Riprova a caricare le schede')),
+                        data: (lista) {
+                          final attive =
+                              lista.where((s) => s.avviabile).toList();
+                          if (attive.isEmpty)
+                            return const AppCard(
+                                child: Text(
+                                    'Nessuna scheda attiva. Chiedi al trainer di assegnarti un programma.'));
+                          final s = attive.length == 1 ? attive.single : null;
+                          return _Piano(
+                              titolo: s?.nomeScheda ?? 'Scegli una scheda',
+                              stato: s == null
+                                  ? '${attive.length} SCHEDE ATTIVE'
+                                  : 'SCHEDA ATTIVA',
+                              azione: s == null
+                                  ? 'Scegli scheda'
+                                  : 'Scegli giornata',
+                              onTap: () => onAllenati(0),
+                              onGiorno: onAllenati,
+                              scheda: s);
+                        });
+                  }),
+              const SizedBox(height: 20),
+              if (cfg.featureEsercizi)
+                AppCard(
+                    padding: EdgeInsets.zero,
+                    child: ListTile(
+                        contentPadding: const EdgeInsets.all(12),
+                        leading: const FotoEsercizio(
+                            nome: 'Squat con bilanciere',
+                            width: 72,
+                            height: 54),
+                        title: const Text('Esercizi'),
+                        subtitle: Text(
+                            '${catalogoAnatomico.length} illustrazioni offline'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const PaginaEsercizi())))),
+              const _StatsStrip(),
+            ]));
   }
 }
 
-class _CircleButton extends StatelessWidget {
-  const _CircleButton({required this.icon, required this.onTap});
-  final IconData icon;
+class _Piano extends ConsumerWidget {
+  const _Piano(
+      {required this.titolo,
+      required this.stato,
+      required this.azione,
+      required this.onTap,
+      this.onGiorno,
+      this.scheda});
+  final ValueChanged<int>? onGiorno;
+  final String titolo, stato, azione;
   final VoidCallback onTap;
-
+  final SchedaRemota? scheda;
   @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Container(
-          width: 46,
-          height: 46,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: c.surface.withOpacity(0.92),
-            border: Border.all(color: c.outline.withOpacity(0.70)),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                blurRadius: 18,
-                offset: Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Icon(icon, color: c.onSurface.withOpacity(0.80), size: 20),
-        ),
-      ),
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context).textTheme;
+    final dati = scheda == null
+        ? null
+        : ref.watch(fornitoreEserciziSchedaRemota(scheda!.id));
+    if (dati?.isLoading == true) return const AppSkeleton(height: 300);
+    final lista = dati?.valueOrNull;
+    final giorni = lista?.map((e) => e.giorno).toSet().toList() ?? <int>[];
+    giorni.sort();
+    return AppCard(
+        color: pulseInk,
+        outlined: false,
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(stato,
+              style:
+                  t.labelMedium?.copyWith(color: pulseLime, letterSpacing: 1)),
+          const SizedBox(height: 8),
+          Text(titolo, style: t.headlineMedium?.copyWith(color: Colors.white)),
+          if (scheda != null) RiepilogoScheda(scheda!.id, scuro: true),
+          if (lista != null && lista.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            for (final giorno in giorni)
+              Material(
+                  color: Colors.transparent,
+                  child: ListTile(
+                    onTap: () => onGiorno?.call(giorno),
+                    contentPadding: EdgeInsets.zero,
+                    shape: const Border(top: BorderSide(color: Colors.white12)),
+                    title: Text(giorno == 0 ? 'Allenamento' : 'Giorno $giorno',
+                        style: t.titleMedium?.copyWith(color: Colors.white)),
+                    subtitle: Text(
+                        lista
+                            .where((e) => e.giorno == giorno)
+                            .map((e) => e.gruppoMuscolare?.toLowerCase())
+                            .whereType<String>()
+                            .toSet()
+                            .join(' · '),
+                        style: t.bodySmall?.copyWith(color: Colors.white70)),
+                    trailing: const Icon(Icons.arrow_forward_rounded,
+                        color: pulseLime),
+                  )),
+          ],
+          if (lista == null) ...[
+            const SizedBox(height: 18),
+            FilledButton.icon(
+                onPressed: onTap,
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text(azione))
+          ]
+        ]));
   }
 }
 
-class _TodayPill extends StatelessWidget {
-  const _TodayPill({required this.date});
-
-  final DateTime date;
-
+class _Progressi extends ConsumerWidget {
+  const _Progressi();
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final c = theme.colorScheme;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cfg = ref.watch(fornitoreConfigurazioneApp);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: c.surface.withOpacity(0.92),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: c.outline.withOpacity(0.70)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 18,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.calendar_today_rounded, size: 15, color: c.primary),
-          const SizedBox(width: 7),
-          Text(
-            _formattaDataBreve(date),
-            style: theme.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: c.onSurface.withOpacity(0.72),
-            ),
-          ),
-        ],
-      ),
-    );
+    return Scaffold(
+        appBar: AppBar(title: const Text('Progressi')),
+        body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+            children: [
+              const _CalendarioModule(),
+              const SizedBox(height: 20),
+              const _ProgressModule(),
+              if (cfg.featureMisurazioni) ...[
+                const SizedBox(height: 20),
+                const _MisureModule()
+              ]
+            ]));
   }
 }
-
-// ─── Stats Strip ───────────────────────────────────────────────────────────────
-// Statistiche "a vista": numeri grandi su sfondo piatto, separate da linee
-// sottili — nessun box, nessun colore acceso: solo tipografia.
 
 class _StatsStrip extends ConsumerWidget {
   const _StatsStrip();
@@ -219,14 +316,15 @@ class _StatsStrip extends ConsumerWidget {
         stream: archivio.guardaSessioniCompletate(idUtente),
         builder: (context, snapshot) {
           final sessioni = snapshot.data ?? [];
+          if (sessioni.isEmpty) return const SizedBox.shrink();
           final settimana = _sessioniUltimiGiorni(sessioni, 7);
           final streak = _calcolaStreakSettimane(sessioni);
 
           final stats = <_StatInfo>[
-            _StatInfo(valore: '$settimana', etichetta: 'Questa\nsettimana'),
+            _StatInfo(valore: '$settimana', etichetta: 'Ultimi\n7 giorni'),
             _StatInfo(
                 valore: '${sessioni.length}', etichetta: 'Allenamenti\ntotali'),
-            _StatInfo(valore: '$streak', etichetta: 'Settimane\ndi streak'),
+            _StatInfo(valore: '$streak', etichetta: 'Settimane\ndi fila'),
           ];
 
           return Container(
@@ -235,14 +333,7 @@ class _StatsStrip extends ConsumerWidget {
               vertical: AppSpacing.md,
             ),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  c.surface,
-                  Color.alphaBlend(c.primary.withOpacity(0.055), c.surface),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: c.surface,
               borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(color: c.outline.withOpacity(0.72)),
               boxShadow: const [
@@ -325,397 +416,6 @@ class _StatCell extends StatelessWidget {
 
 // ─── Hero CTA ─────────────────────────────────────────────────────────────────
 
-class _HeroCta extends ConsumerWidget {
-  const _HeroCta();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sessioneAsync = ref.watch(gestoreSessioneAttiva);
-    return sessioneAsync
-        .when(
-          loading: () => _heroCard(context, child: const _HeroSkeleton()),
-          error: (_, __) => _heroCard(
-            context,
-            child: const AppInlineBanner(
-                message: 'Connessione assente: sessione non disponibile.'),
-          ),
-          data: (sessione) => _heroCard(
-            context,
-            child: sessione != null
-                ? _HeroInCorso(sessione: sessione)
-                : const _HeroPronto(),
-          ),
-        )
-        .animate()
-        .fadeIn(duration: 260.ms)
-        .slideY(begin: 0.04, end: 0);
-  }
-
-  Widget _heroCard(BuildContext context, {required Widget child}) {
-    final c = Theme.of(context).colorScheme;
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      radius: BorderRadius.circular(AppRadius.xxl),
-      gradient: LinearGradient(
-        colors: [
-          c.surface,
-          Color.alphaBlend(c.primary.withOpacity(0.075), c.surface),
-        ],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      child: child,
-    );
-  }
-}
-
-class _HeroSkeleton extends StatelessWidget {
-  const _HeroSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppSkeleton(width: 80, height: 26, radius: 999),
-        SizedBox(height: AppSpacing.sm),
-        AppSkeleton(width: 220, height: 30),
-        SizedBox(height: AppSpacing.xs),
-        AppSkeleton(width: 160, height: 18),
-        SizedBox(height: AppSpacing.md),
-        AppSkeleton(width: double.infinity, height: 50, radius: AppRadius.md),
-      ],
-    );
-  }
-}
-
-class _HeroInCorso extends StatelessWidget {
-  const _HeroInCorso({required this.sessione});
-  final SessioniAllenamentoData sessione;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final c = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _StatusTag(label: 'IN CORSO', color: c.primary),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'Sessione attiva',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Avviata alle ${_formattaOrario(sessione.inizio)}',
-          style: theme.textTheme.bodySmall,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        AppGradientButton(
-          label: 'Riprendi sessione',
-          icon: Icons.play_arrow_rounded,
-          expand: true,
-          gradient: const LinearGradient(
-            colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
-          onPressed: () => Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute(
-              builder: (_) => PaginaSessioneInCorso(sessioneId: sessione.id),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _HeroPronto extends ConsumerWidget {
-  const _HeroPronto();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final c = theme.colorScheme;
-    final schedeAsync = ref.watch(fornitoreSchedeRemote);
-
-    return schedeAsync.when(
-      loading: () => const _HeroSkeleton(),
-      error: (_, __) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _StatusTag(label: 'PRONTO', color: c.tertiary),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Allenamento libero',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AppGradientButton(
-            label: 'Avvia allenamento',
-            icon: Icons.play_arrow_rounded,
-            expand: true,
-            onPressed: () => Navigator.of(context, rootNavigator: true).push(
-              MaterialPageRoute(builder: (_) => const PaginaSessione()),
-            ),
-          ),
-        ],
-      ),
-      data: (schede) {
-        if (schede.isEmpty) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _StatusTag(label: 'NESSUNA SCHEDA', color: c.secondary),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Inizia da qui',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.4,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text('Sfoglia le schede disponibili per te.',
-                  style: theme.textTheme.bodySmall),
-              const SizedBox(height: AppSpacing.lg),
-              AppGradientButton(
-                label: 'Vai alle schede',
-                icon: Icons.view_agenda_outlined,
-                expand: true,
-                gradient: LinearGradient(
-                  colors: [c.secondary, const Color(0xFFF97316)],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
-                onPressed: () =>
-                    Navigator.of(context, rootNavigator: true).push(
-                  MaterialPageRoute(builder: (_) => const PaginaSchede()),
-                ),
-              ),
-            ],
-          );
-        }
-
-        final scheda = schede.first;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _StatusTag(label: 'PRONTO', color: c.tertiary),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              scheda.nomeScheda,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (scheda.descrizione != null &&
-                scheda.descrizione!.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                scheda.descrizione!,
-                style: theme.textTheme.bodySmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            AppGradientButton(
-              label: 'Avvia allenamento',
-              icon: Icons.play_arrow_rounded,
-              expand: true,
-              onPressed: () => Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const PaginaSessione()),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _StatusTag extends StatelessWidget {
-  const _StatusTag({required this.label, required this.color});
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.10),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withOpacity(0.22)),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
-            ),
-      ),
-    );
-  }
-}
-
-// ─── Quick Actions (scroll orizzontale, toni tenui) ─────────────────────────────
-
-class _QuickActionsRow extends ConsumerWidget {
-  const _QuickActionsRow();
-
-  void _apri(BuildContext context, Widget page) {
-    Navigator.of(context, rootNavigator: true)
-        .push(MaterialPageRoute(builder: (_) => page));
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final c = theme.colorScheme;
-    final cfg = ref.watch(fornitoreConfigurazioneApp);
-
-    final items = <_ActionItem>[
-      if (cfg.featureSchede)
-        _ActionItem(
-          title: 'Schede',
-          icon: Icons.view_agenda_rounded,
-          color: c.primary,
-          onTap: () => _apri(context, const PaginaSchede()),
-        ),
-      if (cfg.featureEsercizi)
-        _ActionItem(
-          title: 'Esercizi',
-          icon: Icons.bolt_rounded,
-          color: const Color(0xFF7C3AED),
-          onTap: () => _apri(context, const PaginaEsercizi()),
-        ),
-      _ActionItem(
-        title: 'Calendario',
-        icon: Icons.calendar_month_rounded,
-        color: const Color(0xFF0EA5E9),
-        onTap: () => _apri(context, const PaginaCalendarioAllenamenti()),
-      ),
-      if (cfg.featureMisurazioni)
-        _ActionItem(
-          title: 'Misure',
-          icon: Icons.monitor_weight_rounded,
-          color: c.tertiary,
-          onTap: () => _apri(context, const PaginaMisure()),
-        ),
-    ];
-
-    if (items.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: AppSpacing.sm),
-          child: SectionHeader(title: 'Accesso rapido'),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (int i = 0; i < items.length; i++) ...[
-              if (i > 0) const SizedBox(width: AppSpacing.xs),
-              Expanded(child: _ActionTile(item: items[i])),
-            ],
-          ],
-        ),
-      ],
-    )
-        .animate()
-        .fadeIn(duration: 240.ms, delay: 40.ms)
-        .slideY(begin: 0.04, end: 0);
-  }
-}
-
-class _ActionItem {
-  const _ActionItem({
-    required this.title,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
-  final String title;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-}
-
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({required this.item});
-  final _ActionItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: item.onTap,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: SizedBox(
-          height: 88,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: item.color.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(color: item.color.withOpacity(0.16)),
-                  ),
-                  child: Icon(item.icon, color: item.color, size: 22),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Progress Module ──────────────────────────────────────────────────────────
-
 const _kMesiLabel = [
   'Gen',
   'Feb',
@@ -766,43 +466,9 @@ class _ProgressModule extends ConsumerWidget {
 
             final sessioni = snapshot.data ?? [];
 
-            if (sessioni.isEmpty) {
-              return AppCard(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.bar_chart_rounded,
-                        size: 32, color: c.onSurface.withOpacity(0.25)),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Nessun dato ancora',
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Completa un allenamento per vedere i tuoi trend.',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    AppButton(
-                      label: 'Avvia allenamento',
-                      icon: Icons.play_arrow_rounded,
-                      filled: false,
-                      small: true,
-                      onPressed: () =>
-                          Navigator.of(context, rootNavigator: true).push(
-                        MaterialPageRoute(
-                            builder: (_) => const PaginaSessione()),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
-
+            if (sessioni.isEmpty)
+              return const Text(
+                  'Il grafico apparirà dopo il primo allenamento.');
             final valori = _calcolaTrendMensile(sessioni, _mesi);
             final etichette = _etichetteMesi(_mesi);
             final maxV = max(1, valori.reduce(max));
@@ -933,8 +599,8 @@ class _ProgressModule extends ConsumerWidget {
                                   end: Alignment.topCenter,
                                   colors: isLast
                                       ? [
-                                          const Color(0xFF1E40AF),
-                                          const Color(0xFF3B82F6),
+                                          const Color(0xFF526700),
+                                          const Color(0xFF819F14),
                                         ]
                                       : [
                                           c.primary.withOpacity(0.28),
@@ -1051,7 +717,7 @@ class _CalendarioModule extends ConsumerWidget {
               MaterialPageRoute(
                   builder: (_) => const PaginaCalendarioAllenamenti()),
             ),
-            child: const Text('Vedi tutto'),
+            child: const Text('Calendario'),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -1374,11 +1040,6 @@ class _MisureModule extends ConsumerWidget {
                       AppGradientButton(
                         label: 'Aggiungi la prima misura',
                         icon: Icons.add_rounded,
-                        gradient: LinearGradient(
-                          colors: [c.tertiary, const Color(0xFF10B981)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        ),
                         onPressed: () =>
                             Navigator.of(context, rootNavigator: true).push(
                           MaterialPageRoute(
@@ -1474,7 +1135,7 @@ class _MisureModule extends ConsumerWidget {
                       label: 'Massa grassa',
                       value:
                           '${last.percentualeMassaGrassa!.toStringAsFixed(1)}%',
-                      color: const Color(0xFF0EA5E9),
+                      color: const Color(0xFF42483F),
                     ),
                   ],
                 ],

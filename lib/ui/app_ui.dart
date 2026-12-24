@@ -1,31 +1,32 @@
+import '../utils/tema.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 class AppSpacing {
   static const double xxs = 4;
-  static const double xs  = 8;
-  static const double sm  = 12;
-  static const double md  = 16;
-  static const double lg  = 20;
-  static const double xl  = 28;
+  static const double xs = 8;
+  static const double sm = 12;
+  static const double md = 16;
+  static const double lg = 20;
+  static const double xl = 28;
   static const double xxl = 36;
 }
 
 class AppRadius {
-  static const double xs  = 8;
-  static const double sm  = 12;
-  static const double md  = 16;
-  static const double lg  = 20;
-  static const double xl  = 26;
-  static const double xxl = 32;
+  static const double xs = 8;
+  static const double sm = 12;
+  static const double md = 16;
+  static const double lg = 20;
+  static const double xl = 19;
+  static const double xxl = 23;
 }
 
 // Ombra pulita, leggermente calda — nessun branching dark/light
 const _kShadow1 = BoxShadow(
-  color: Color(0x0F000000),
-  blurRadius: 24,
-  offset: Offset(0, 8),
+  color: Color(0x07171C10),
+  blurRadius: 12,
+  offset: Offset(0, 3),
   spreadRadius: -2,
 );
 const _kShadow2 = BoxShadow(
@@ -129,7 +130,8 @@ class AppButton extends StatelessWidget {
       EdgeInsets.symmetric(horizontal: hPad, vertical: vPad),
     );
     final textStyle = WidgetStateProperty.all(
-      theme.textTheme.labelLarge?.copyWith(fontSize: fontSize, fontWeight: FontWeight.w700),
+      theme.textTheme.labelLarge
+          ?.copyWith(fontSize: fontSize, fontWeight: FontWeight.w700),
     );
 
     final ButtonStyle style;
@@ -142,9 +144,9 @@ class AppButton extends StatelessWidget {
           if (states.contains(WidgetState.disabled)) {
             return c.onSurface.withOpacity(0.12);
           }
-          return c.primary;
+          return pulseLime;
         }),
-        foregroundColor: WidgetStateProperty.all(c.onPrimary),
+        foregroundColor: WidgetStateProperty.all(pulseInk),
         overlayColor: WidgetStateProperty.all(Colors.white.withOpacity(0.12)),
         elevation: WidgetStateProperty.all(0),
         surfaceTintColor: WidgetStateProperty.all(Colors.transparent),
@@ -180,7 +182,8 @@ class AppButton extends StatelessWidget {
     } else {
       btn = filled
           ? FilledButton(onPressed: onPressed, style: style, child: Text(label))
-          : OutlinedButton(onPressed: onPressed, style: style, child: Text(label));
+          : OutlinedButton(
+              onPressed: onPressed, style: style, child: Text(label));
     }
 
     if (!expand) return btn;
@@ -491,8 +494,6 @@ class AppGlassCard extends StatelessWidget {
 }
 
 // ─── Gym Background ───────────────────────────────────────────────────────────
-// Sfondo condiviso con tinta sfumata + "glow blob" — usato dietro ogni pagina
-// per dare continuità visiva coerente in tutta l'app.
 
 class GymBackground extends StatelessWidget {
   const GymBackground({
@@ -504,96 +505,26 @@ class GymBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-
-    final base = c.background;
-    final tintTop = Color.alphaBlend(c.primary.withOpacity(0.05), base);
-    final tintBottom = Color.alphaBlend(c.secondary.withOpacity(0.04), base);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [tintTop, base, tintBottom],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
-      child: Stack(
-        children: [
-          _GymGlowBlob(
-            alignment: const Alignment(-0.95, -0.85),
-            color: c.primary,
-            size: 340,
-            opacity: 0.07,
-          ),
-          _GymGlowBlob(
-            alignment: const Alignment(0.95, -0.65),
-            color: c.secondary,
-            size: 300,
-            opacity: 0.06,
-          ),
-          if (variant == GymBackgroundVariant.standard)
-            _GymGlowBlob(
-              alignment: const Alignment(0.10, 1.05),
-              color: c.tertiary,
-              size: 380,
-              opacity: 0.05,
-            ),
-          if (variant == GymBackgroundVariant.vignette)
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    colors: [Colors.transparent, base.withOpacity(0.14)],
-                    radius: 1.10,
-                    center: Alignment.topCenter,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
+    final base = Theme.of(context).scaffoldBackgroundColor;
+    return SizedBox.expand(
+        child: DecoratedBox(
+            decoration: BoxDecoration(
+      color: base,
+      gradient: variant == GymBackgroundVariant.vignette
+          ? LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                  Theme.of(context).colorScheme.primaryContainer,
+                  base,
+                  base
+                ])
+          : null,
+    )));
   }
 }
 
 enum GymBackgroundVariant { standard, vignette }
-
-class _GymGlowBlob extends StatelessWidget {
-  const _GymGlowBlob({
-    required this.alignment,
-    required this.color,
-    required this.size,
-    required this.opacity,
-  });
-
-  final Alignment alignment;
-  final Color color;
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [color.withOpacity(opacity), color.withOpacity(0.0)],
-              stops: const [0.0, 1.0],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Gradient Button ──────────────────────────────────────────────────────────
 
 class AppGradientButton extends StatelessWidget {
   const AppGradientButton({
@@ -603,7 +534,6 @@ class AppGradientButton extends StatelessWidget {
     this.onPressed,
     this.expand = false,
     this.small = false,
-    this.gradient,
   });
 
   final String label;
@@ -611,70 +541,17 @@ class AppGradientButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool expand;
   final bool small;
-  final Gradient? gradient;
-
-  static const _defaultGradient = LinearGradient(
-    colors: [Color(0xFF1E40AF), Color(0xFF3B82F6)],
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-  );
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-    final enabled = onPressed != null;
-
-    final vPad = small ? 10.0 : 15.0;
-    final hPad = small ? 16.0 : 22.0;
-    final effectiveGradient = gradient ?? _defaultGradient;
-
-    Widget content = Row(
-      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (icon != null) ...[
-          Icon(
-            icon,
-            color: Colors.white.withOpacity(enabled ? 1.0 : 0.45),
-            size: small ? 16 : 18,
-          ),
-          SizedBox(width: small ? 6 : 8),
-        ],
-        Text(
-          label,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: Colors.white.withOpacity(enabled ? 1.0 : 0.45),
-            fontWeight: FontWeight.w700,
-            fontSize: small ? 13 : 15,
-          ),
-        ),
-      ],
+    final button = FilledButton.icon(
+      onPressed: onPressed,
+      style: small
+          ? FilledButton.styleFrom(minimumSize: const Size(48, 44))
+          : null,
+      icon: icon == null ? null : Icon(icon, size: 21),
+      label: Text(label, textAlign: TextAlign.center),
     );
-
-    Widget btn = GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: hPad, vertical: vPad),
-        decoration: BoxDecoration(
-          gradient: enabled ? effectiveGradient : null,
-          color: enabled ? null : c.onSurface.withOpacity(0.10),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: c.primary.withOpacity(0.28),
-                    blurRadius: 18,
-                    offset: const Offset(0, 5),
-                  ),
-                ]
-              : null,
-        ),
-        child: content,
-      ),
-    );
-
-    if (!expand) return btn;
-    return SizedBox(width: double.infinity, child: btn);
+    return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 }

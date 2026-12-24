@@ -1,4 +1,6 @@
-﻿import 'dart:io';
+import '../../ui/anatomia.dart';
+import '../../utils/catalogo_anatomico.dart';
+import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
@@ -203,6 +205,14 @@ class _PaginaEditorEsercizioState extends ConsumerState<PaginaEditorEsercizio> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),
+                      OutlinedButton.icon(
+                        icon:const Icon(Icons.grid_view_rounded),
+                        label:const Text('Scegli dalla libreria anatomica'),
+                        onPressed:() async {
+                          final scelta=await Navigator.push<Illustrazione>(context,MaterialPageRoute(builder:(_)=>const LibreriaAnatomica(selezione:true)));
+                          if(mounted && scelta!=null) setState(()=>_percorsoImmagine=scelta.asset);
+                        }),
+                      const SizedBox(height:10),
                       _SezioneImmagineEsercizio(
                         percorsoImmagine: _percorsoImmagine,
                         nomeEsercizio: _nomeController.text,
@@ -356,7 +366,7 @@ class _SezioneImmagineEsercizio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final percorsoAsset =
-        mappaImmaginiEsercizi[nomeEsercizio] ?? immagineEsercizioPlaceholder;
+        illustrazionePer(nomeEsercizio)?.asset ?? mappaImmaginiEsercizi[nomeEsercizio] ?? immagineEsercizioPlaceholder;
     final percorso = percorsoImmagine ?? percorsoAsset;
     final usaAsset = immagineEAsset(percorso);
     Widget fallback() => Container(
@@ -369,7 +379,7 @@ class _SezioneImmagineEsercizio extends StatelessWidget {
             percorso,
             width: double.infinity,
             height: 160,
-            fit: BoxFit.cover,
+            fit: BoxFit.contain,
             errorBuilder: (context, error, stack) => fallback(),
           )
         : Image.file(

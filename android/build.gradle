@@ -6,6 +6,14 @@ allprojects {
 }
 
 rootProject.buildDir = "../build"
+// flutter_ringtone_player 4.0.0+4 uses API 33, but its AndroidX dependencies require 34.
+project(":flutter_ringtone_player") {
+    pluginManager.withPlugin("com.android.library") {
+        androidComponents.finalizeDsl { dsl ->
+            dsl.compileSdk = Math.max(dsl.compileSdk, 34)
+        }
+    }
+}
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }

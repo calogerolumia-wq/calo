@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -52,11 +53,11 @@ class SessioneCalendario {
 class SerieRegistrataConEsercizio {
   const SerieRegistrataConEsercizio({
     required this.serie,
-    required this.esercizio,
+    required this.nomeEsercizio,
   });
 
   final SerieRegistrateData serie;
-  final EserciziData esercizio;
+  final String nomeEsercizio;
 }
 
 class SessioneAuth {
@@ -68,7 +69,6 @@ class SessioneAuth {
   final int utenteId;
   final String token;
 }
-
 
 class ElementoSchedaIngresso {
   const ElementoSchedaIngresso({
@@ -96,7 +96,6 @@ class ElementoSchedaIngresso {
   final int ordineSezione;
   final int ordineEsercizio;
 }
-
 
 LazyDatabase _apriConnessione() {
   return LazyDatabase(() async {
@@ -135,14 +134,16 @@ class ArchivioLocale extends _$ArchivioLocale {
             await m.addColumn(esercizi, esercizi.recuperoSecondi);
           }
           if (from < 3) {
-            await m.addColumn(schedeEsercizi, schedeEsercizi.ripetizioniPiramidali);
+            await m.addColumn(
+                schedeEsercizi, schedeEsercizi.ripetizioniPiramidali);
           }
           if (from < 4) {
             await m.addColumn(schedeEsercizi, schedeEsercizi.durataMinuti);
             await m.addColumn(schedeEsercizi, schedeEsercizi.noteAllenatore);
           }
           if (from < 5) {
-            await m.addColumn(sessioniAllenamento, sessioniAllenamento.sincronizzata);
+            await m.addColumn(
+                sessioniAllenamento, sessioniAllenamento.sincronizzata);
           }
           if (from < 6) {
             await m.addColumn(utenti, utenti.username);
@@ -151,7 +152,8 @@ class ArchivioLocale extends _$ArchivioLocale {
             await m.createTable(credenzialeSalvate);
           }
           if (from < 8) {
-            await m.addColumn(serieRegistrate, serieRegistrate.ripetizioniTesto);
+            await m.addColumn(
+                serieRegistrate, serieRegistrate.ripetizioniTesto);
           }
         },
       );
@@ -264,7 +266,8 @@ class ArchivioLocale extends _$ArchivioLocale {
       await into(esercizi).insert(
         EserciziCompanion.insert(
           nome: 'Alzate laterali singolo cavo',
-          descrizione: const Value('Alzate laterali al cavo, un braccio alla volta'),
+          descrizione:
+              const Value('Alzate laterali al cavo, un braccio alla volta'),
           muscoloObiettivo: const Value('Spalle'),
           attrezzo: Attrezzo.cavo,
           gruppoMuscolare: GruppoMuscolare.spalle,
@@ -307,7 +310,8 @@ class ArchivioLocale extends _$ArchivioLocale {
       await into(esercizi).insert(
         EserciziCompanion.insert(
           nome: 'Crossover cavi alti',
-          descrizione: const Value('Crossover ai cavi alti, traiettoria controllata'),
+          descrizione:
+              const Value('Crossover ai cavi alti, traiettoria controllata'),
           muscoloObiettivo: const Value('Pettorali'),
           attrezzo: Attrezzo.cavo,
           gruppoMuscolare: GruppoMuscolare.pettorali,
@@ -426,7 +430,6 @@ class ArchivioLocale extends _$ArchivioLocale {
             serie: const Value(4),
             ripetizioni: const Value(8),
             peso: const Value(60),
-
             sezione: const Value('Lunedì A (petto e spalle)'),
             ordineSezione: const Value(0),
             ordineEsercizio: const Value(0),
@@ -437,7 +440,6 @@ class ArchivioLocale extends _$ArchivioLocale {
             serie: const Value(4),
             ripetizioni: const Value(8),
             peso: const Value(80),
-
             sezione: const Value('Mercoledì B (gambe)'),
             ordineSezione: const Value(1),
             ordineEsercizio: const Value(0),
@@ -448,7 +450,6 @@ class ArchivioLocale extends _$ArchivioLocale {
             serie: const Value(3),
             ripetizioni: const Value(6),
             peso: const Value(0),
-
             sezione: const Value('Venerdì C (dorso e braccia)'),
             ordineSezione: const Value(2),
             ordineEsercizio: const Value(0),
@@ -459,14 +460,12 @@ class ArchivioLocale extends _$ArchivioLocale {
             serie: const Value(3),
             ripetizioni: const Value(45),
             peso: const Value(0),
-
             sezione: const Value('Venerdì C (dorso e braccia)'),
             ordineSezione: const Value(2),
             ordineEsercizio: const Value(1),
           ),
         ]);
       });
-
     });
 
     await _assicuraImpostazioniBase();
@@ -523,7 +522,8 @@ class ArchivioLocale extends _$ArchivioLocale {
   }
 
   Future<UtentiData?> leggiUtentePerId(int id) {
-    return (select(utenti)..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
+    return (select(utenti)..where((tbl) => tbl.id.equals(id)))
+        .getSingleOrNull();
   }
 
   Future<void> salvaUtente({
@@ -800,8 +800,24 @@ class ArchivioLocale extends _$ArchivioLocale {
     });
   }
 
+  // Gli ID remoti possono coincidere con quelli del catalogo locale.
+  Future<void> salvaNomiSessione(int id, SchedaRemota scheda,
+      List<EsercizioInSchedaRemota> elementi) async {
+    await into(impostazioni).insertOnConflictUpdate(ImpostazioniCompanion(
+        chiave: Value('nomi_sessione_$id'),
+        valore: Value(jsonEncode({
+          'scheda': scheda.nomeScheda,
+          for (final e in elementi) '${e.esercizioId}': e.nomeEsercizio
+        }))));
+  }
+
   Stream<List<SessioneCalendario>> guardaSessioniCompletate(int utenteId) {
     final query = select(sessioniAllenamento).join([
+      leftOuterJoin(
+          impostazioni,
+          impostazioni.chiave.equalsExp(
+              const Constant<String>("nomi_sessione_") +
+                  sessioniAllenamento.id.cast<String>())),
       leftOuterJoin(schede, schede.id.equalsExp(sessioniAllenamento.schedaId)),
     ])
       ..where(
@@ -822,7 +838,11 @@ class ArchivioLocale extends _$ArchivioLocale {
         final scheda = riga.readTableOrNull(schede);
         return SessioneCalendario(
           sessione: sessione,
-          nomeScheda: scheda?.nomeScheda ?? 'Sessione libera',
+          nomeScheda:
+              jsonDecode(riga.readTableOrNull(impostazioni)?.valore ?? '{}')[
+                      'scheda'] as String? ??
+                  scheda?.nomeScheda ??
+                  'Sessione libera',
         );
       }).toList();
     });
@@ -832,7 +852,10 @@ class ArchivioLocale extends _$ArchivioLocale {
     int sessioneId,
   ) {
     final query = select(serieRegistrate).join([
-      innerJoin(esercizi, esercizi.id.equalsExp(serieRegistrate.esercizioId)),
+      leftOuterJoin(impostazioni,
+          impostazioni.chiave.equals('nomi_sessione_$sessioneId')),
+      leftOuterJoin(
+          esercizi, esercizi.id.equalsExp(serieRegistrate.esercizioId)),
     ])
       ..where(serieRegistrate.sessioneId.equals(sessioneId))
       ..orderBy([
@@ -844,16 +867,19 @@ class ArchivioLocale extends _$ArchivioLocale {
     return query.watch().map((righe) {
       return righe.map((riga) {
         final serie = riga.readTable(serieRegistrate);
-        final esercizio = riga.readTable(esercizi);
+        final esercizio = riga.readTableOrNull(esercizi);
+        final nomi =
+            jsonDecode(riga.readTableOrNull(impostazioni)?.valore ?? '{}')
+                as Map<String, dynamic>;
         return SerieRegistrataConEsercizio(
           serie: serie,
-          esercizio: esercizio,
+          nomeEsercizio: nomi['${serie.esercizioId}'] as String? ??
+              esercizio?.nome ??
+              'Esercizio ${serie.esercizioId}',
         );
       }).toList();
     });
   }
-
-
 
   Future<void> salvaSchedaConEsercizi({
     required SchedeCompanion scheda,
@@ -890,7 +916,6 @@ class ArchivioLocale extends _$ArchivioLocale {
           ),
         );
       }
-
     });
   }
 
@@ -941,7 +966,8 @@ class ArchivioLocale extends _$ArchivioLocale {
         .getSingleOrNull();
   }
 
-  Future<List<SessioniAllenamentoData>> leggiSessioniDaSincronizzare(int utenteId) {
+  Future<List<SessioniAllenamentoData>> leggiSessioniDaSincronizzare(
+      int utenteId) {
     return (select(sessioniAllenamento)
           ..where((tbl) =>
               tbl.utenteId.equals(utenteId) &
@@ -957,12 +983,13 @@ class ArchivioLocale extends _$ArchivioLocale {
     return (update(sessioniAllenamento)
           ..where((tbl) => tbl.id.equals(sessioneId)))
         .write(const SessioniAllenamentoCompanion(
-          sincronizzata: Value(true),
-        ));
+      sincronizzata: Value(true),
+    ));
   }
 
   Future<void> completaSessione(int sessioneId) async {
-    await (update(sessioniAllenamento)..where((tbl) => tbl.id.equals(sessioneId)))
+    await (update(sessioniAllenamento)
+          ..where((tbl) => tbl.id.equals(sessioneId)))
         .write(
       SessioniAllenamentoCompanion(
         fine: Value(DateTime.now()),
@@ -977,7 +1004,8 @@ class ArchivioLocale extends _$ArchivioLocale {
   ) {
     final query = select(serieRegistrate)
       ..where(
-        (tbl) => tbl.sessioneId.equals(sessioneId) &
+        (tbl) =>
+            tbl.sessioneId.equals(sessioneId) &
             tbl.esercizioId.equals(esercizioId),
       )
       ..orderBy([
@@ -1000,7 +1028,8 @@ class ArchivioLocale extends _$ArchivioLocale {
   Future<int> contaSerieInSessione(int sessioneId, int esercizioId) async {
     final conteggio = await (select(serieRegistrate)
           ..where(
-            (tbl) => tbl.sessioneId.equals(sessioneId) &
+            (tbl) =>
+                tbl.sessioneId.equals(sessioneId) &
                 tbl.esercizioId.equals(esercizioId),
           ))
         .get();
@@ -1009,24 +1038,23 @@ class ArchivioLocale extends _$ArchivioLocale {
 
   Future<double?> leggiUltimoPesoEsercizio(int esercizioId) async {
     final record = await (select(serieRegistrate)
-      ..where((tbl) =>
-      tbl.esercizioId.equals(esercizioId) & tbl.peso.isNotNull())
-      ..orderBy([
+          ..where((tbl) =>
+              tbl.esercizioId.equals(esercizioId) & tbl.peso.isNotNull())
+          ..orderBy([
             (tbl) => OrderingTerm(
-          expression: tbl.dataOra,
-          mode: OrderingMode.desc,
-        ),
+                  expression: tbl.dataOra,
+                  mode: OrderingMode.desc,
+                ),
             (tbl) => OrderingTerm(
-          expression: tbl.id,
-          mode: OrderingMode.desc,
-        ),
-      ])
-      ..limit(1))
+                  expression: tbl.id,
+                  mode: OrderingMode.desc,
+                ),
+          ])
+          ..limit(1))
         .getSingleOrNull();
 
     return record?.peso;
   }
-
 
   Future<int> registraSerie({
     required int sessioneId,
@@ -1089,8 +1117,8 @@ class ArchivioLocale extends _$ArchivioLocale {
 
   Future<void> eliminaMisuraPerData(int utenteId, DateTime data) {
     return (delete(misurazioni)
-          ..where((tbl) =>
-              tbl.utenteId.equals(utenteId) & tbl.data.equals(data)))
+          ..where(
+              (tbl) => tbl.utenteId.equals(utenteId) & tbl.data.equals(data)))
         .go();
   }
 
@@ -1183,8 +1211,7 @@ class ArchivioLocale extends _$ArchivioLocale {
         .getSingleOrNull();
 
     if (existing != null) {
-      await (update(credenzialeSalvate)
-            ..where((t) => t.id.equals(existing.id)))
+      await (update(credenzialeSalvate)..where((t) => t.id.equals(existing.id)))
           .write(CredenzialeSalvateCompanion(
         password: Value(password),
         nomeVisualizzato: Value(nomeVisualizzato),

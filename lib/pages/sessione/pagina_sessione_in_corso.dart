@@ -1,4 +1,8 @@
-﻿import 'dart:collection';
+import '../../utils/ripetizioni.dart';
+import 'dart:convert';
+import '../../utils/decimali.dart';
+import '../../ui/anatomia.dart';
+import 'dart:collection';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
@@ -14,8 +18,7 @@ import '../../models/scheda_remota.dart';
 import '../../stato/fornitori.dart';
 import '../../ui/app_ui.dart';
 import '../../utils/gruppi_allenamento.dart';
-import '../../utils/navigazione.dart';
-import 'pagina_sessione.dart';
+import '../../utils/catalogo_anatomico.dart';
 
 class PaginaSessioneInCorso extends ConsumerStatefulWidget {
   const PaginaSessioneInCorso({
@@ -127,147 +130,33 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
     // Nota: se vuoi che si aggiorni in tempo reale, conviene farlo via stream.
   }
 
-  String? _formattaDurataScheda(DateTime? inizio, DateTime? fine) {
-    if (inizio == null || fine == null) return null;
-    var diffGiorni = fine.difference(inizio).inDays;
-    if (diffGiorni < 0) diffGiorni = -diffGiorni;
-    var settimane = (diffGiorni / 7).ceil();
-    if (settimane <= 0) settimane = 1;
-    return '$settimane ${settimane == 1 ? 'settimana' : 'settimane'}';
-  }
-
   Future<void> _mostraDettagliSchedaSeNecessario() async {
     if (_mostratiDettagliScheda || !mounted) return;
     _mostratiDettagliScheda = true;
-    final scheda = widget.scheda;
-    if (!mounted || scheda == null) return;
-    const durataScheda = null;
+    final note = widget.scheda?.noteAllenatore?.trim();
+    if (note == null || note.isEmpty) return;
     await showDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (context) {
-        final tema = Theme.of(context);
-        final colori = tema.colorScheme;
-        final descrizione = scheda.descrizione?.trim();
-        final difficolta = scheda.livelloDifficolta?.trim();
-        final noteAllenatore = scheda.noteAllenatore?.trim();
-        final testoDescrizione =
-            (descrizione == null || descrizione.isEmpty)
-                ? 'Nessuna descrizione inserita.'
-                : descrizione;
-        final testoDifficolta = (difficolta == null || difficolta.isEmpty)
-            ? 'Difficoltà: non specificata'
-            : 'Difficoltà: $difficolta';
-        final testoDurata = durataScheda == null
-            ? 'Durata: non specificata'
-            : 'Durata: $durataScheda';
-        final testoNote = (noteAllenatore == null || noteAllenatore.isEmpty)
-            ? 'Nessuna nota allenatore.'
-            : noteAllenatore;
+        context: context,
+        builder: (ctx) => AlertDialog(
+                scrollable: true,
+                title: const Text('Note del coach'),
+                content: Text(note),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Ho letto'))
+                ]));
+  }
 
-        return Dialog(
-          insetPadding: const EdgeInsets.all(20),
-          backgroundColor: Colors.transparent,
-          child: Container(
-            decoration: BoxDecoration(
-              color: colori.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: colori.onSurface.withOpacity(0.08)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.12),
-                  blurRadius: 24,
-                  offset: const Offset(0, 12),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        scheda.nomeScheda,
-                        style: tema.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        testoDescrizione,
-                        style: tema.textTheme.bodyMedium?.copyWith(
-                          color: colori.onSurface.withOpacity(0.75),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _ChipTarget(
-                            icona: Icons.bolt,
-                            testo: testoDifficolta,
-                          ),
-                          _ChipTarget(
-                            icona: Icons.timer_outlined,
-                            testo: testoDurata,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: colori.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: colori.onSurface.withOpacity(0.08),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Note allenatore',
-                              style: tema.textTheme.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: colori.onSurface.withOpacity(0.75),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              testoNote,
-                              style: tema.textTheme.bodyMedium?.copyWith(
-                                color: colori.onSurface.withOpacity(0.8),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                    style: IconButton.styleFrom(
-                      backgroundColor: colori.surface.withOpacity(0.9),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+  String get _chiaveFocus => 'focus_sessione_${widget.sessioneId}';
+  Future<void> _salvaFocus() async {
+    final db = ref.read(fornitoreArchivioLocale);
+    await db.into(db.impostazioni).insertOnConflictUpdate(ImpostazioniCompanion(
+        chiave: Value(_chiaveFocus),
+        valore: Value(jsonEncode({
+          'id': _esercizioEvidenziatoId,
+          'fatti': _eserciziCompletati.toList()
+        }))));
   }
 
   String _chiaveSezioneAttiva(int schedaId) =>
@@ -320,12 +209,23 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
     List<_SezioneInfo> sezioni,
   ) async {
     try {
+      final db = ref.read(fornitoreArchivioLocale);
+      final focus = (db.select(db.impostazioni)
+            ..where((t) => t.chiave.equals(_chiaveFocus)))
+          .getSingleOrNull();
       final salvata = await _leggiSezioneAttivaScheda(schedaId);
-      final valida =
-          salvata != null && sezioni.any((s) => s.valore == salvata);
-      final selezionata = valida ? salvata! : sezioni.first.valore;
+      final valida = salvata != null && sezioni.any((s) => s.valore == salvata);
+      final selezionata = valida ? salvata : sezioni.first.valore;
       if (!mounted) return;
-      setState(() => _sezioneAttiva = selezionata);
+      final dati =
+          jsonDecode((await focus)?.valore ?? '{}') as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _sezioneAttiva = selezionata;
+        _esercizioEvidenziatoId = dati['id'] as int?;
+        _eserciziCompletati
+            .addAll((dati['fatti'] as List? ?? []).whereType<int>());
+      });
       if (!valida) {
         await _salvaSezioneAttivaScheda(schedaId, selezionata);
       }
@@ -351,6 +251,8 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
     if (_sezioneAttiva == sezione) return;
     setState(() {
       _sezioneAttiva = sezione;
+      _esercizioEvidenziatoId = null;
+      _salvaFocus();
       _indiceFocus = 0;
     });
     _salvaSezioneAttivaScheda(schedaId, sezione);
@@ -371,18 +273,7 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
   void _segnaEsercizioCompletato(int esercizioId) {
     if (_eserciziCompletati.contains(esercizioId)) return;
     setState(() => _eserciziCompletati.add(esercizioId));
-  }
-
-  Future<void> _completaEAvviaRecupero(EsercizioSessione esercizio) async {
-    _segnaEsercizioCompletato(esercizio.esercizioId);
-    final cfg = ref.read(fornitoreConfigurazioneApp);
-    if (!cfg.featureTimer) return;
-    final recuperoDefault = await ref.read(fornitoreRecuperoSecondi.future);
-    if (!mounted) return;
-    final recuperoSecondi = esercizio.recuperoSecondi ?? recuperoDefault;
-    ref
-        .read(gestoreTimerRecupero.notifier)
-        .avvia(Duration(seconds: recuperoSecondi));
+    _salvaFocus();
   }
 
   @override
@@ -436,17 +327,16 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
               if (!puoTornare)
                 IconButton(
                   tooltip: 'Chiudi',
-                  onPressed: () => vaiAllaPaginaPrincipale(
-                    context,
-                    const PaginaSessione(),
-                  ),
+                  onPressed: () =>
+                      Navigator.of(context).popUntil((route) => route.isFirst),
                   icon: const Icon(Icons.close_rounded),
                 ),
               Padding(
                 padding: const EdgeInsets.only(right: 4),
                 child: TextButton.icon(
                   onPressed: () => _completaSessione(context, sessione.id),
-                  icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+                  icon:
+                      const Icon(Icons.check_circle_outline_rounded, size: 18),
                   label: const Text('Completa'),
                 ),
               ),
@@ -457,10 +347,8 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
               const GymBackground(),
               if (schedaSessioneId == null)
                 _ContenutoSessioneLibera(
-                  onTorna: () => vaiAllaPaginaPrincipale(
-                    context,
-                    const PaginaSessione(),
-                  ),
+                  onTorna: () =>
+                      Navigator.of(context).popUntil((route) => route.isFirst),
                 )
               else
                 Builder(
@@ -582,16 +470,17 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
                       onFocusIndexChanged: (indice) {
                         setState(() {
                           _indiceFocus = indice;
-                          if (indice >= 0 &&
-                              indice < elementiSezione.length) {
+                          if (indice >= 0 && indice < elementiSezione.length) {
                             _esercizioEvidenziatoId =
                                 elementiSezione[indice].esercizioId;
                           }
                         });
+                        _salvaFocus();
                       },
                       onSezioneChanged: (sezione) =>
                           _onSezioneSelezionata(schedaId, sezione),
-                      onCompletaEsercizio: _completaEAvviaRecupero,
+                      onCompletaEsercizio: (e) =>
+                          _segnaEsercizioCompletato(e.esercizioId),
                       onRegistraSet: (esercizio) =>
                           _aggiungiSerie(context, sessione.id, esercizio),
                     );
@@ -605,14 +494,21 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
   }
 
   Future<void> _completaSessione(BuildContext context, int sessioneId) async {
+    final db = ref.read(fornitoreArchivioLocale);
+    final serie = await db.leggiTutteSerieDiSessione(sessioneId);
+    if (!context.mounted) return;
+    final riepilogo = serie.isEmpty
+        ? 'Nessuna serie registrata'
+        : serie.length == 1
+            ? '1 serie registrata'
+            : '${serie.length} serie registrate';
     final conferma = await showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Completa scheda'),
-          content: const Text(
-            'Sei sicuro di voler completare la sessione? Non potrai più modificarla.',
-          ),
+          title: const Text('Termina allenamento?'),
+          content: Text(
+              '$riepilogo. Dopo la conferma non potrai più modificare la sessione.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -627,14 +523,17 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
       },
     );
 
-    if (conferma != true) return;
+    if (conferma != true || !mounted) return;
 
     await ref.read(gestoreSessioneAttiva.notifier).completaSessione(sessioneId);
     if (!context.mounted) return;
-    vaiAllaPaginaPrincipale(
-      context,
-      const PaginaSessione(),
-    );
+    await (db.delete(db.impostazioni)
+          ..where((t) => t.chiave.equals(_chiaveFocus)))
+        .go();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Allenamento salvato · $riepilogo')));
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   Future<void> _aggiungiSerie(
@@ -658,9 +557,15 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
       context: context,
       isScrollControlled: true,
       builder: (context) => _PannelloSerie(
-        nomeEsercizio: esercizio.nome,
+        nomeEsercizio:
+            nomeVisibile(esercizio.nome, gruppo: esercizio.gruppoMuscolare),
         indiceSerie: numeroSerieGiaFatte + 1,
         pesoPrecompilato: ultimoPeso,
+        ripetizioniIniziali: obiettivoSerie(
+            esercizio.ripetizioni,
+            esercizio.ripetizioniPiramidali,
+            esercizio.serie,
+            numeroSerieGiaFatte),
       ),
     );
 
@@ -688,6 +593,7 @@ class _PaginaSessioneInCorsoState extends ConsumerState<PaginaSessioneInCorso> {
     final recuperoSecondi = esercizio.recuperoSecondi ?? recuperoDefault;
     if (mounted) {
       setState(() => _esercizioEvidenziatoId = esercizio.esercizioId);
+      _salvaFocus();
     }
     if (!mounted) return;
     ref
@@ -793,15 +699,12 @@ class _ContenutoSessioneDaScheda extends StatelessWidget {
       final dimensioniSchermo = MediaQuery.of(context).size;
       final larghezzaCard = (dimensioniSchermo.width - 32).clamp(280.0, 900.0);
       final altezzaStimata = larghezzaCard + 260;
-      final altezzaFocus = altezzaStimata
-          .clamp(420.0, dimensioniSchermo.height * 0.95)
-          .toDouble();
+      final altezzaFocus =
+          altezzaStimata.clamp(0.0, dimensioniSchermo.height * 0.95).toDouble();
       final totale = elementi.length;
-      final indiceCorrente = totale == 0
-          ? 0
-          : indiceFocus.clamp(0, totale - 1).toInt();
-      final elementoCorrente =
-          totale == 0 ? null : elementi[indiceCorrente];
+      final indiceCorrente =
+          totale == 0 ? 0 : indiceFocus.clamp(0, totale - 1).toInt();
+      final elementoCorrente = totale == 0 ? null : elementi[indiceCorrente];
       final completato = elementoCorrente != null &&
           eserciziCompletati.contains(elementoCorrente.esercizioId);
 
@@ -819,10 +722,10 @@ class _ContenutoSessioneDaScheda extends StatelessWidget {
                       ),
                 ),
               ),
-              Switch.adaptive(
-                value: focusMode,
-                onChanged: onFocusChanged,
-              ),
+              TextButton.icon(
+                  onPressed: () => onFocusChanged(false),
+                  icon: const Icon(Icons.view_list_outlined),
+                  label: const Text('Lista')),
               IconButton(
                 tooltip: completato
                     ? 'Esercizio completato'
@@ -844,9 +747,7 @@ class _ContenutoSessioneDaScheda extends StatelessWidget {
                         }
                       },
                 icon: Icon(
-                  completato
-                      ? Icons.check_circle
-                      : Icons.check_circle_outline,
+                  completato ? Icons.check_circle : Icons.check_circle_outline,
                   size: 35,
                 ),
                 color: completato
@@ -874,11 +775,10 @@ class _ContenutoSessioneDaScheda extends StatelessWidget {
                     sessioneId: sessioneId,
                     elemento: elemento,
                     archivio: archivio,
-                    etichettaOrdine:
-                        '${sezioneAttiva.etichettaBreve}${index + 1}',
+                    etichettaOrdine: '${index + 1} di $totale',
                     inEvidenza: esercizioEvidenziatoId == elemento.esercizioId,
-                    completato: eserciziCompletati
-                        .contains(elemento.esercizioId),
+                    completato:
+                        eserciziCompletati.contains(elemento.esercizioId),
                     focusMode: true,
                     onRegistraSet: () => onRegistraSet(elemento),
                   );
@@ -939,11 +839,9 @@ class _ContenutoSessioneDaScheda extends StatelessWidget {
               sessioneId: sessioneId,
               elemento: elementi[i],
               archivio: archivio,
-              etichettaOrdine:
-                  '${sezioneAttiva.etichettaBreve}${i + 1}',
+              etichettaOrdine: '${i + 1} di ${elementi.length}',
               inEvidenza: esercizioEvidenziatoId == elementi[i].esercizioId,
-              completato:
-                  eserciziCompletati.contains(elementi[i].esercizioId),
+              completato: eserciziCompletati.contains(elementi[i].esercizioId),
               focusMode: false,
               onRegistraSet: () => onRegistraSet(elementi[i]),
             ).animate().fadeIn(
@@ -1145,16 +1043,13 @@ class _CardEsercizioSessione extends StatelessWidget {
     final tema = Theme.of(context);
     final colori = tema.colorScheme;
 
-    final testoSecondario = elemento.descrizione ??
-        elemento.gruppoMuscolare ??
-        'Esercizio mirato';
+    final testoSecondario = elemento.descrizione?.trim().toLowerCase() ==
+            elemento.gruppoMuscolare?.trim().toLowerCase()
+        ? ''
+        : elemento.descrizione?.trim() ?? '';
 
-    final bordo = inEvidenza
-        ? colori.primary
-        : colori.primary.withOpacity(0.2);
-    final sfondo = inEvidenza
-        ? colori.primary.withOpacity(0.08)
-        : null;
+    final bordo = inEvidenza ? colori.primary : colori.primary.withOpacity(0.2);
+    final sfondo = inEvidenza ? colori.primary.withOpacity(0.08) : null;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -1244,7 +1139,8 @@ class _ContenutoEsercizioFocus extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
                 child: GestureDetector(
                   onTap: percorsoVideo == null
-                      ? null
+                      ? () => mostraEsercizio(context, elemento.nome,
+                          url: urlImmagine, gruppo: elemento.gruppoMuscolare)
                       : () => _mostraVideoEsercizio(
                             context,
                             percorsoVideo,
@@ -1252,11 +1148,12 @@ class _ContenutoEsercizioFocus extends StatelessWidget {
                   child: SizedBox(
                     width: constraints.maxWidth,
                     height: lato,
-                    child: _ImmagineEsercizio(
-                      urlImmagine: urlImmagine,
-                      larghezza: constraints.maxWidth,
-                      altezza: lato,
-                      fit: BoxFit.contain,
+                    child: FotoEsercizio(
+                      nome: elemento.nome,
+                      gruppo: elemento.gruppoMuscolare,
+                      url: urlImmagine,
+                      width: constraints.maxWidth,
+                      height: lato,
                     ),
                   ),
                 ),
@@ -1284,13 +1181,13 @@ class _ContenutoEsercizioFocus extends StatelessWidget {
             const Spacer(),
             FilledButton(
               onPressed: onRegistraSet,
-              child: const Text('Registra set'),
+              child: const Text('Registra serie'),
             ),
           ],
         ),
         const SizedBox(height: 10),
         Text(
-          elemento.nome,
+          nomeVisibile(elemento.nome, gruppo: elemento.gruppoMuscolare),
           style: tema.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w800,
             height: 1.1,
@@ -1304,12 +1201,13 @@ class _ContenutoEsercizioFocus extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text(
-          testoSecondario,
-          style: tema.textTheme.bodyMedium?.copyWith(
-            color: colori.primary.withOpacity(0.75),
+        if (testoSecondario.isNotEmpty)
+          Text(
+            testoSecondario,
+            style: tema.textTheme.bodyMedium?.copyWith(
+              color: colori.primary.withOpacity(0.75),
+            ),
           ),
-        ),
         if (notaAllenatore != null && notaAllenatore.isNotEmpty) ...[
           const SizedBox(height: 6),
           Text(
@@ -1330,7 +1228,7 @@ class _ContenutoEsercizioFocus extends StatelessWidget {
             ),
             _ChipTarget(
               icona: Icons.refresh,
-              testo: '${_testoRipetizioni(elemento)} rep',
+              testo: '${_testoRipetizioni(elemento)} rip.',
             ),
             if (durataMinuti != null && durataMinuti > 0)
               _ChipTarget(
@@ -1343,7 +1241,11 @@ class _ContenutoEsercizioFocus extends StatelessWidget {
                 testo: _formatRecuperoSessione(elemento.recuperoSecondi!),
               ),
             if (elemento.pesoSchema?.isNotEmpty == true)
-              _ChipTarget(icona: Icons.scale, testo: elemento.pesoSchema!)
+              _ChipTarget(
+                  icona: Icons.scale,
+                  testo: leggiDecimale(elemento.pesoSchema!) == null
+                      ? elemento.pesoSchema!
+                      : '${elemento.pesoSchema} kg')
             else if (elemento.peso != null)
               _ChipTarget(icona: Icons.scale, testo: '${elemento.peso} kg'),
             if (testoGruppo.isNotEmpty)
@@ -1365,7 +1267,7 @@ class _ContenutoEsercizioFocus extends StatelessWidget {
             final serie = snapshot.data ?? [];
             if (serie.isEmpty) {
               return Text(
-                'Nessun set registrato',
+                'Nessuna serie registrata',
                 style: tema.textTheme.bodySmall?.copyWith(
                   color: colori.primary.withOpacity(0.65),
                 ),
@@ -1443,12 +1345,13 @@ class _ContenutoEsercizioCompatto extends StatelessWidget {
           onRegistraSet: onRegistraSet,
         ),
         const SizedBox(height: 10),
-        Text(
-          testoSecondario,
-          style: tema.textTheme.bodyMedium?.copyWith(
-            color: colori.primary.withOpacity(0.75),
+        if (testoSecondario.isNotEmpty)
+          Text(
+            testoSecondario,
+            style: tema.textTheme.bodyMedium?.copyWith(
+              color: colori.primary.withOpacity(0.75),
+            ),
           ),
-        ),
         if (notaAllenatore != null && notaAllenatore.isNotEmpty) ...[
           const SizedBox(height: 6),
           Text(
@@ -1469,7 +1372,7 @@ class _ContenutoEsercizioCompatto extends StatelessWidget {
             ),
             _ChipTarget(
               icona: Icons.refresh,
-              testo: '${_testoRipetizioni(elemento)} rep',
+              testo: '${_testoRipetizioni(elemento)} rip.',
             ),
             if (durataMinuti != null && durataMinuti > 0)
               _ChipTarget(
@@ -1482,7 +1385,11 @@ class _ContenutoEsercizioCompatto extends StatelessWidget {
                 testo: _formatRecuperoSessione(elemento.recuperoSecondi!),
               ),
             if (elemento.pesoSchema?.isNotEmpty == true)
-              _ChipTarget(icona: Icons.scale, testo: elemento.pesoSchema!)
+              _ChipTarget(
+                  icona: Icons.scale,
+                  testo: leggiDecimale(elemento.pesoSchema!) == null
+                      ? elemento.pesoSchema!
+                      : '${elemento.pesoSchema} kg')
             else if (elemento.peso != null)
               _ChipTarget(icona: Icons.scale, testo: '${elemento.peso} kg'),
             if (testoGruppo.isNotEmpty)
@@ -1504,7 +1411,7 @@ class _ContenutoEsercizioCompatto extends StatelessWidget {
             final serie = snapshot.data ?? [];
             if (serie.isEmpty) {
               return Text(
-                'Nessun set registrato',
+                'Nessuna serie registrata',
                 style: tema.textTheme.bodySmall?.copyWith(
                   color: colori.primary.withOpacity(0.65),
                 ),
@@ -1546,10 +1453,12 @@ class _IntestazioneEsercizio extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(14),
-          child: _ImmagineEsercizio(
-            urlImmagine: urlImmagine,
-            larghezza: 56,
-            altezza: 56,
+          child: FotoEsercizio(
+            nome: esercizio.nome,
+            gruppo: esercizio.gruppoMuscolare,
+            url: urlImmagine,
+            width: 74,
+            height: 56,
           ),
         ),
         const SizedBox(width: 12),
@@ -1558,8 +1467,7 @@ class _IntestazioneEsercizio extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: colori.primary.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(999),
@@ -1574,7 +1482,7 @@ class _IntestazioneEsercizio extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                esercizio.nome,
+                nomeVisibile(esercizio.nome, gruppo: esercizio.gruppoMuscolare),
                 style: tema.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   height: 1.1,
@@ -1593,7 +1501,7 @@ class _IntestazioneEsercizio extends StatelessWidget {
         const SizedBox(width: 10),
         FilledButton(
           onPressed: onRegistraSet,
-          child: const Text('Registra set'),
+          child: const Text('Registra serie'),
         ),
       ],
     );
@@ -1628,44 +1536,6 @@ void _mostraVideoEsercizio(BuildContext context, String percorsoVideo) {
   );
 }
 
-class _ImmagineEsercizio extends StatelessWidget {
-  const _ImmagineEsercizio({
-    required this.urlImmagine,
-    required this.larghezza,
-    required this.altezza,
-    this.fit = BoxFit.cover,
-  });
-
-  final String? urlImmagine;
-  final double larghezza;
-  final double altezza;
-  final BoxFit fit;
-
-  @override
-  Widget build(BuildContext context) {
-    final colori = Theme.of(context).colorScheme;
-
-    Widget fallback() => Container(
-      width: larghezza,
-      height: altezza,
-      color: colori.primary.withOpacity(0.12),
-      alignment: Alignment.center,
-      child: Icon(Icons.image, color: colori.primary.withOpacity(0.6)),
-    );
-
-    final url = urlImmagine?.trim() ?? '';
-    if (url.isEmpty) return fallback();
-
-    return Image.network(
-      url,
-      width: larghezza,
-      height: altezza,
-      fit: fit,
-      errorBuilder: (context, error, stack) => fallback(),
-    );
-  }
-}
-
 class _IndicatoreFocus extends StatelessWidget {
   const _IndicatoreFocus({
     required this.totale,
@@ -1693,9 +1563,7 @@ class _IndicatoreFocus extends StatelessWidget {
             width: attivo ? 12 : 8,
             height: attivo ? 12 : 8,
             decoration: BoxDecoration(
-              color: attivo
-                  ? colori.primary
-                  : colori.primary.withOpacity(0.25),
+              color: attivo ? colori.primary : colori.primary.withOpacity(0.25),
               borderRadius: BorderRadius.circular(999),
             ),
           );
@@ -1833,7 +1701,7 @@ class _ChipSerie extends StatelessWidget {
     final peso = record.peso == null ? null : '${record.peso} kg';
     final testo = [
       'S${record.indiceSerie}',
-      '$repsLabel rep',
+      '$repsLabel rip.',
       if (peso != null) peso,
     ].join(' • ');
 
@@ -1966,8 +1834,7 @@ class _PannelloRecuperoState extends ConsumerState<PannelloRecupero>
   double _calcolaPercentuale(StatoTimerRecupero stato) {
     final totaleMs = stato.durataTotale.inMilliseconds;
     if (totaleMs <= 0) return 0.0;
-    final percentuale =
-        stato.rimanente.inMilliseconds / totaleMs.toDouble();
+    final percentuale = stato.rimanente.inMilliseconds / totaleMs.toDouble();
     return percentuale.clamp(0.0, 1.0);
   }
 
@@ -2073,60 +1940,60 @@ class _PannelloRecuperoState extends ConsumerState<PannelloRecupero>
             ),
           ],
         ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 4),
-              SizedBox(
-                width: 230,
-                height: 230,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned.fill(
-                      child: AnimatedBuilder(
-                        animation: _progressController,
-                        builder: (context, child) {
-                          return CircularProgressIndicator(
-                            value: _progressAnimation.value,
-                            strokeWidth: 16,
-                            strokeCap: StrokeCap.round,
-                            backgroundColor: colori.primary.withOpacity(0.15),
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(colori.primary),
-                          );
-                        },
-                      ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 4),
+            SizedBox(
+              width: 230,
+              height: 230,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: AnimatedBuilder(
+                      animation: _progressController,
+                      builder: (context, child) {
+                        return CircularProgressIndicator(
+                          value: _progressAnimation.value,
+                          strokeWidth: 16,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: colori.primary.withOpacity(0.15),
+                          valueColor:
+                              AlwaysStoppedAnimation<Color>(colori.primary),
+                        );
+                      },
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(28),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          _formattaDurata(stato.rimanente),
-                          style: tema.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w900,
-                            color: colori.primary,
-                          ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _formattaDurata(stato.rimanente),
+                        style: tema.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: colori.primary,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                'Recupero consigliato: ${stato.durataConsigliata.inSeconds}s',
-                style: tema.textTheme.bodySmall?.copyWith(
-                  color: colori.onSurface.withOpacity(0.7),
-                ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Recupero consigliato: ${stato.durataConsigliata.inSeconds}s',
+              style: tema.textTheme.bodySmall?.copyWith(
+                color: colori.onSurface.withOpacity(0.7),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      final gestore = ref.read(gestoreTimerRecupero.notifier);
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                IconButton(
+                  onPressed: () {
+                    final gestore = ref.read(gestoreTimerRecupero.notifier);
                     stato.inPausa ? gestore.riprendi() : gestore.pausa();
                   },
                   icon: Icon(stato.inPausa ? Icons.play_arrow : Icons.pause),
@@ -2138,13 +2005,15 @@ class _PannelloRecuperoState extends ConsumerState<PannelloRecupero>
                   icon: const Icon(Icons.remove),
                 ),
                 IconButton(
-                  onPressed: () =>
-                      ref.read(gestoreTimerRecupero.notifier).aggiungiSecondi(15),
+                  onPressed: () => ref
+                      .read(gestoreTimerRecupero.notifier)
+                      .aggiungiSecondi(15),
                   icon: const Icon(Icons.add),
                 ),
                 const Spacer(),
                 TextButton(
-                  onPressed: () => ref.read(gestoreTimerRecupero.notifier).salta(),
+                  onPressed: () =>
+                      ref.read(gestoreTimerRecupero.notifier).salta(),
                   child: const Text('Salta'),
                 ),
               ],
@@ -2190,11 +2059,13 @@ class _PannelloSerie extends StatefulWidget {
   const _PannelloSerie({
     required this.nomeEsercizio,
     required this.indiceSerie,
+    required this.ripetizioniIniziali,
     this.pesoPrecompilato,
   });
 
   final String nomeEsercizio;
   final int indiceSerie;
+  final String ripetizioniIniziali;
   final double? pesoPrecompilato;
 
   @override
@@ -2213,7 +2084,8 @@ class _PannelloSerieState extends State<_PannelloSerie> {
   @override
   void initState() {
     super.initState();
-    _ripetizioniController = TextEditingController(text: '10');
+    _ripetizioniController =
+        TextEditingController(text: widget.ripetizioniIniziali);
     _pesoController = TextEditingController(
       text: _formattaPeso(widget.pesoPrecompilato),
     );
@@ -2259,11 +2131,12 @@ class _PannelloSerieState extends State<_PannelloSerie> {
                   ),
                 ),
                 const SizedBox(height: 14),
-
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
+                      child: TextFormField(
+                        validator: (v) =>
+                            ripetizioniValide(v ?? '') ? null : 'Es. 8 o 8+4',
                         controller: _ripetizioniController,
                         decoration: const InputDecoration(
                           labelText: 'Ripetizioni',
@@ -2285,7 +2158,6 @@ class _PannelloSerieState extends State<_PannelloSerie> {
                   ],
                 ),
                 const SizedBox(height: 12),
-
                 Row(
                   children: [
                     Expanded(
@@ -2307,7 +2179,6 @@ class _PannelloSerieState extends State<_PannelloSerie> {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 12),
                 TextField(
                   controller: _noteController,
@@ -2317,12 +2188,11 @@ class _PannelloSerieState extends State<_PannelloSerie> {
                   maxLines: 2,
                 ),
                 const SizedBox(height: 18),
-
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: _salva,
-                    child: const Text('Salva set'),
+                    child: const Text('Salva serie'),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -2335,6 +2205,7 @@ class _PannelloSerieState extends State<_PannelloSerie> {
   }
 
   void _salva() {
+    if (!_chiaveForm.currentState!.validate()) return;
     final testo = _ripetizioniController.text.trim();
     if (testo.isEmpty) return;
     final match = RegExp(r'\d+').firstMatch(testo);
@@ -2348,8 +2219,8 @@ class _PannelloSerieState extends State<_PannelloSerie> {
         indiceSerie: widget.indiceSerie,
         ripetizioni: ripetizioni,
         ripetizioniTesto: ripetizioniTesto,
-        peso: double.tryParse(_pesoController.text.trim()),
-        rpe: double.tryParse(_rpeController.text.trim()),
+        peso: leggiDecimale(_pesoController.text),
+        rpe: leggiDecimale(_rpeController.text),
         secondiTempo: int.tryParse(_tempoController.text.trim()),
         note: _noteController.text.trim().isEmpty ? null : _noteController.text,
       ),
@@ -2378,7 +2249,16 @@ class _CampoNumero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return TextFormField(
+      validator: (v) {
+        final t = v?.trim() ?? '';
+        if (!obbligatorio && t.isEmpty) return null;
+        final n = leggiDecimale(t);
+        if (n == null || (intero && int.tryParse(t) == null))
+          return 'Numero non valido';
+        if (etichetta == 'RPE' && n > 10) return 'Usa 0–10';
+        return null;
+      },
       controller: controller,
       decoration: InputDecoration(labelText: etichetta),
       keyboardType: intero

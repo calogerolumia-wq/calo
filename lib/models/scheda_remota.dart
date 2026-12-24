@@ -16,6 +16,7 @@ class SchedaRemota {
   final bool attiva;
   final String? noteAllenatore;
   final bool modello;
+  bool get avviabile => attiva && !modello;
 
   factory SchedaRemota.fromJson(Map<String, dynamic> json) {
     return SchedaRemota(

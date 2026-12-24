@@ -1,4 +1,5 @@
-﻿import '../database/archivio_locale.dart';
+import 'catalogo_anatomico.dart';
+import '../database/archivio_locale.dart';
 
 const String cartellaImmaginiEsercizi = 'assets/esercizi';
 const String immagineEsercizioPlaceholder =
@@ -148,7 +149,7 @@ String percorsoImmagineEsercizio(EserciziData esercizio) {
   if (percorsoLocale != null && percorsoLocale.isNotEmpty) {
     return percorsoLocale;
   }
-  return mappaImmaginiEsercizi[esercizio.nome] ??
+  return illustrazionePer(esercizio.nome,attrezzo:esercizio.attrezzo.name,gruppo:esercizio.gruppoMuscolare.name)?.asset ?? mappaImmaginiEsercizi[esercizio.nome] ??
       immagineEsercizioPlaceholder;
 }
 

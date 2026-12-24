@@ -1,101 +1,117 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fitness_app/pages/Impostazioni.dart';
+import '../notifiche/pagina_notifiche.dart';
 
 import '../../stato/fornitori.dart';
-import '../../ui/app_ui.dart';
+import '../../utils/auth_api.dart';
 
 class PaginaProfilo extends ConsumerWidget {
   const PaginaProfilo({super.key});
 
+  Future<void> _gestisciLogout(BuildContext context, WidgetRef ref) async {
+    final conferma = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Logout'),
+          content: const Text('Vuoi uscire dall\'app?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Annulla'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Esci'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (conferma != true) return;
+
+    EasyLoading.show(status: 'Disconnessione...');
+
+    try {
+      await ref.read(gestoreAutenticazione.notifier).logout();
+    } on AuthException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Logout non riuscito. Riprova.')),
+      );
+    } finally {
+      EasyLoading.dismiss();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final utente = ref.watch(fornitoreUtenteCorrente);
-    final theme = Theme.of(context);
-    final c = theme.colorScheme;
+    final nome = utente?.nome ?? 'Utente';
+    final email = (utente?.email ?? '').trim();
+    final username = utente?.username;
+    final sub = (username != null && username.isNotEmpty)
+        ? '@$username'
+        : email.isEmpty
+            ? ''
+            : email;
+    final initiali = nome
+        .trim()
+        .split(RegExp(r'\s+'))
+        .take(2)
+        .map((w) => w.isNotEmpty ? w[0].toUpperCase() : '')
+        .join();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profilo utente'),
-        leading: const BackButton(),
-      ),
-      body: Stack(
+      body: Column(
         children: [
-          const GymBackground(),
+          _DrawerHeader(nome: nome, sub: sub, initiali: initiali),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              children: [
+                if (email.isNotEmpty && sub != email)
+                  ListTile(
+                      leading: const Icon(Icons.mail_outline),
+                      title: Text(email)),
+                _DrawerTile(
+                  icon: Icons.notifications_outlined,
+                  label: 'Notifiche',
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => const PaginaNotifiche()),
+                    );
+                  },
+                ),
+                _DrawerTile(
+                  icon: Icons.settings_outlined,
+                  label: 'Impostazioni',
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const Impostazioni()),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
           Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        child: utente == null
-            ? const Center(child: CircularProgressIndicator())
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppCard(
-                    gradient: LinearGradient(
-                      colors: [c.primary, const Color(0xFF2563EB)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    outlined: false,
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 28,
-                          backgroundColor: Colors.white.withOpacity(0.18),
-                          child: const Icon(Icons.person, color: Colors.white, size: 28),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                utente.nome,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              if (utente.email != null &&
-                                  utente.email!.trim().isNotEmpty)
-                                Text(
-                                  utente.email!,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: Colors.white.withOpacity(0.80),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Dettagli',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        _RigaDettaglio(
-                          label: 'ID utente',
-                          value: utente.id.toString(),
-                        ),
-                        _RigaDettaglio(
-                          label: 'Email',
-                          value: (utente.email ?? '-').trim().isEmpty
-                              ? '-'
-                              : utente.email!,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
+            child: _DrawerTile(
+              icon: Icons.logout_rounded,
+              label: 'Esci',
+              destructive: true,
+              onTap: () => _gestisciLogout(context, ref),
+            ),
           ),
         ],
       ),
@@ -103,38 +119,159 @@ class PaginaProfilo extends ConsumerWidget {
   }
 }
 
-class _RigaDettaglio extends StatelessWidget {
-  const _RigaDettaglio({
-    required this.label,
-    required this.value,
+class _DrawerHeader extends StatelessWidget {
+  const _DrawerHeader({
+    required this.nome,
+    required this.sub,
+    required this.initiali,
   });
 
-  final String label;
-  final String value;
+  final String nome;
+  final String sub;
+  final String initiali;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final c = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: c.onSurface.withOpacity(0.7),
-              fontWeight: FontWeight.w600,
-            ),
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF101110), Color(0xFF242821)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Branding
+              Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.fitness_center_rounded,
+                        color: Color(0xFFD2FC21), size: 16),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'GymPulse',
+                    style: TextStyle(
+                      fontFamily: 'Figtree',
+                      color: Colors.white.withOpacity(0.90),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              // Avatar with initials
+              Container(
+                width: 62,
+                height: 62,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.30),
+                    width: 1.5,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  initiali.isEmpty ? '?' : initiali,
+                  style: TextStyle(
+                    fontFamily: 'Figtree',
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 22,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                nome,
+                style: TextStyle(
+                  fontFamily: 'Figtree',
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 20,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              if (sub.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  sub,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.60),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ],
           ),
-          Text(
-            value,
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DrawerTile extends StatelessWidget {
+  const _DrawerTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final color = destructive ? c.error : c.onSurface;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: color.withOpacity(destructive ? 0.85 : 0.68),
+                size: 20,
+              ),
+              const SizedBox(width: 14),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: color.withOpacity(destructive ? 0.90 : 0.85),
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

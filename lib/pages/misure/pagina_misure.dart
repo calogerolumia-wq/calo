@@ -35,11 +35,6 @@ class PaginaMisure extends ConsumerWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          else
-            IconButton(
-              onPressed: () => apriPagina(context, const PaginaEditorMisura()),
-              icon: const Icon(Icons.add),
-            ),
         ],
       ),
       body: Stack(
@@ -59,8 +54,7 @@ class PaginaMisure extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   FilledButton.icon(
-                    onPressed: () =>
-                        ref.invalidate(fornitureMisurazioniRemote),
+                    onPressed: () => ref.invalidate(fornitureMisurazioniRemote),
                     icon: const Icon(Icons.refresh),
                     label: const Text('Riprova'),
                   ),
@@ -116,11 +110,13 @@ class _ListaMisure extends ConsumerWidget {
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: Column(
               children: [
-                Icon(Icons.insights_outlined, size: 40, color: c.primary.withOpacity(0.6)),
+                Icon(Icons.insights_outlined,
+                    size: 40, color: c.primary.withOpacity(0.6)),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   'Nessuna misura inserita',
-                  style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  style: tema.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
@@ -135,7 +131,8 @@ class _ListaMisure extends ConsumerWidget {
           )
         else
           ...misure.map(
-            (misura) => _CardMisura(misura: misura).animate().fadeIn(duration: 200.ms),
+            (misura) =>
+                _CardMisura(misura: misura).animate().fadeIn(duration: 200.ms),
           ),
       ],
     );
@@ -167,7 +164,8 @@ class _CardMisura extends ConsumerWidget {
                 color: c.primary.withOpacity(0.10),
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
-              child: Icon(Icons.monitor_weight_outlined, color: c.primary, size: 20),
+              child: Icon(Icons.monitor_weight_outlined,
+                  color: c.primary, size: 20),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -199,13 +197,18 @@ class _CardMisura extends ConsumerWidget {
                       ),
                     ),
                   ],
-                  if (misura.petto != null || misura.vita != null || misura.coscia != null) ...[
+                  if (misura.petto != null ||
+                      misura.vita != null ||
+                      misura.coscia != null) ...[
                     const SizedBox(height: 4),
                     Text(
                       [
-                        if (misura.petto != null) 'Petto: ${misura.petto!.toStringAsFixed(1)}',
-                        if (misura.vita != null) 'Vita: ${misura.vita!.toStringAsFixed(1)}',
-                        if (misura.coscia != null) 'Coscia: ${misura.coscia!.toStringAsFixed(1)}',
+                        if (misura.petto != null)
+                          'Petto: ${misura.petto!.toStringAsFixed(1)}',
+                        if (misura.vita != null)
+                          'Vita: ${misura.vita!.toStringAsFixed(1)}',
+                        if (misura.coscia != null)
+                          'Coscia: ${misura.coscia!.toStringAsFixed(1)}',
                       ].join(' · '),
                       style: tema.textTheme.bodySmall?.copyWith(
                         color: c.onSurface.withOpacity(0.65),
@@ -286,18 +289,16 @@ class _GraficoPeso extends StatelessWidget {
       LineChartData(
         gridData: const FlGridData(show: false),
         titlesData: FlTitlesData(
-          leftTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: true)),
-          rightTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false)),
-          topTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false)),
+          leftTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: true)),
+          rightTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              interval: dati.length <= 4
-                  ? 1
-                  : (dati.length / 4).ceilToDouble(),
+              interval: dati.length <= 4 ? 1 : (dati.length / 4).ceilToDouble(),
               getTitlesWidget: (value, meta) {
                 final indice = value.toInt();
                 if (indice < 0 || indice >= dati.length) {
@@ -322,10 +323,7 @@ class _GraficoPeso extends StatelessWidget {
             dotData: const FlDotData(show: true),
             belowBarData: BarAreaData(
               show: true,
-              color: Theme.of(context)
-                  .colorScheme
-                  .primary
-                  .withOpacity(0.2),
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
             ),
           ),
         ],

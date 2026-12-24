@@ -4,268 +4,77 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/esercizio_sessione.dart';
 import '../../models/scheda_remota.dart';
 import '../../stato/fornitori.dart';
-import '../../ui/app_ui.dart';
-import '../../utils/api_config.dart';
-import '../../utils/navigazione.dart';
+
+import '../../ui/anatomia.dart';
+import '../../utils/catalogo_anatomico.dart';
 import '../sessione/pagina_sessione_in_corso.dart';
 
 class PaginaDettaglioScheda extends ConsumerWidget {
-  const PaginaDettaglioScheda({super.key, required this.scheda});
-
+  const PaginaDettaglioScheda(
+      {super.key,
+      required this.scheda,
+      this.consultazione = false,
+      this.giornoIniziale = 0});
+  final int giornoIniziale;
   final SchedaRemota scheda;
-
+  final bool consultazione;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tema = Theme.of(context);
-    final colori = tema.colorScheme;
-    final eserciziAsync = ref.watch(fornitoreEserciziSchedaRemota(scheda.id));
-
-    return Scaffold(
-      body: Stack(
-        children: [
-          const GymBackground(),
-          eserciziAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.error_outline, size: 38, color: colori.error),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Errore nel caricamento degli esercizi',
-                      style: tema.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      e.toString().replaceFirst('Exception: ', ''),
-                      style: tema.textTheme.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            data: (esercizi) {
-              if (esercizi.isEmpty) {
-                return CustomScrollView(
-                  slivers: [
-                    _buildAppBar(context, colori, tema),
-                    _buildHeroCard(context, colori, tema),
-                    _buildCtaSessione(context, ref, esercizi),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: _BoxVuoto(
-                          titolo: 'Scheda senza esercizi',
-                          descrizione:
-                              'Aggiungi esercizi a questa scheda dal pannello web.',
-                          icona: Icons.playlist_add,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              }
-
-              final gruppi = _raggruppaPerGiorno(esercizi);
-
-              return DefaultTabController(
-                length: gruppi.length,
-                child: NestedScrollView(
-                  headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                    _buildAppBar(context, colori, tema),
-                    _buildHeroCard(context, colori, tema),
-                    _buildCtaSessione(context, ref, esercizi),
-                    SliverAppBar(
-                      pinned: true,
-                      toolbarHeight: 0,
-                      automaticallyImplyLeading: false,
-                      backgroundColor: Colors.transparent,
-                      surfaceTintColor: Colors.transparent,
-                      elevation: 0,
-                      bottom: PreferredSize(
-                        preferredSize:
-                            const Size.fromHeight(kTextTabBarHeight + 6),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: colori.surface,
-                            border: Border(
-                              bottom: BorderSide(
-                                color: colori.onSurface.withOpacity(0.08),
-                              ),
-                            ),
-                          ),
-                          child: TabBar(
-                            isScrollable: true,
-                            indicator: UnderlineTabIndicator(
-                              borderSide: BorderSide(
-                                width: 4,
-                                color: colori.primary,
-                              ),
-                              borderRadius: BorderRadius.circular(999),
-                              insets:
-                                  const EdgeInsets.symmetric(horizontal: 12),
-                            ),
-                            indicatorSize: TabBarIndicatorSize.label,
-                            labelStyle: tema.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                            labelColor: colori.primary,
-                            unselectedLabelColor:
-                                colori.onSurface.withOpacity(0.6),
-                            tabs: gruppi.map((g) => Tab(text: g.nome)).toList(),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                  body: TabBarView(
-                    children: gruppi
-                        .map(
-                          (g) => _TabSezioneEsercizi(
-                            key: PageStorageKey('sezione_${g.nome}'),
-                            gruppo: g,
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  SliverAppBar _buildAppBar(
-    BuildContext context,
-    ColorScheme colori,
-    ThemeData tema,
-  ) {
-    return SliverAppBar(
-      pinned: true,
-      elevation: 0,
-      scrolledUnderElevation: 2,
-      backgroundColor: colori.surface.withOpacity(0.96),
-      surfaceTintColor: Colors.transparent,
-      leading: const Padding(
-        padding: EdgeInsets.only(left: 8),
-        child: _BackChipScheda(),
-      ),
-      leadingWidth: 56,
-      titleSpacing: 4,
-      title: Text(
-        scheda.nomeScheda,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-  }
-
-  SliverToBoxAdapter _buildHeroCard(
-    BuildContext context,
-    ColorScheme colori,
-    ThemeData tema,
-  ) {
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: AppCard(
-          gradient: LinearGradient(
-            colors: [colori.primary, const Color(0xFF2563EB)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          outlined: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                scheda.descrizione ?? 'Piano di allenamento personalizzato',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: tema.textTheme.bodyMedium?.copyWith(
-                  color: Colors.white.withOpacity(0.92),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _ChipInfo(
-                    icona: Icons.bolt,
-                    testo: scheda.livelloDifficolta ?? 'Standard',
-                    light: true,
-                  ),
-                  _ChipInfo(
-                    icona: Icons.check_circle_outline,
-                    testo: scheda.attiva ? 'Attiva' : 'Inattiva',
-                    light: true,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  SliverToBoxAdapter _buildCtaSessione(
-    BuildContext context,
-    WidgetRef ref,
-    List<EsercizioInSchedaRemota> esercizi,
-  ) {
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: () async {
-              try {
-                final idSessione = await ref
-                    .read(gestoreSessioneAttiva.notifier)
-                    .avviaDaSchedaRemota(scheda, esercizi);
-                if (!context.mounted) return;
-                apriPagina(
-                  context,
-                  PaginaSessioneInCorso(
-                    sessioneId: idSessione,
-                    esercizi: esercizi
-                        .asMap()
-                        .entries
-                        .map(
-                          (e) => EsercizioSessione.fromRemoto(
-                            e.value,
-                            e.key + 1,
-                          ),
-                        )
-                        .toList(),
-                    scheda: scheda,
-                  ),
-                );
-              } catch (e) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Errore: $e')),
-                );
-              }
-            },
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Avvia sessione'),
-          ),
-        ),
-      ),
-    );
+    final provider = fornitoreEserciziSchedaRemota(scheda.id);
+    final dati = ref.watch(provider);
+    final titolo =
+        Text(scheda.nomeScheda, maxLines: 1, overflow: TextOverflow.ellipsis);
+    return dati.when(
+        loading: () => Scaffold(
+            appBar: AppBar(title: titolo),
+            body: const Center(child: CircularProgressIndicator())),
+        error: (_, __) => Scaffold(
+            appBar: AppBar(title: titolo),
+            body: Center(
+                child: OutlinedButton(
+                    onPressed: () => ref.invalidate(provider),
+                    child: const Text('Riprova a caricare la scheda')))),
+        data: (esercizi) {
+          if (esercizi.isEmpty)
+            return Scaffold(
+                appBar: AppBar(title: titolo),
+                body: const Center(child: Text('Nessun esercizio assegnato')));
+          final gruppi = _raggruppaPerGiorno(esercizi);
+          return DefaultTabController(
+              length: gruppi.length,
+              initialIndex: gruppi
+                  .indexWhere((g) => g.elementi.first.giorno == giornoIniziale)
+                  .clamp(0, gruppi.length - 1),
+              child: Scaffold(
+                appBar: AppBar(
+                    title: titolo,
+                    backgroundColor: Colors.white,
+                    bottom: TabBar(
+                        isScrollable: true,
+                        tabAlignment: TabAlignment.start,
+                        tabs: [for (final g in gruppi) Tab(text: g.nome)])),
+                body: TabBarView(children: [
+                  for (final g in gruppi)
+                    _TabSezioneEsercizi(
+                        key: PageStorageKey('${scheda.id}-${g.nome}'),
+                        gruppo: g)
+                ]),
+                bottomNavigationBar: SafeArea(
+                    top: false,
+                    child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                        child: consultazione || !scheda.avviabile
+                            ? Center(
+                                heightFactor: 1,
+                                child: Text(consultazione || scheda.modello
+                                    ? 'Modello · Solo consultazione'
+                                    : 'In archivio · Solo consultazione'))
+                            : _AvvioGiornata(
+                                scheda: scheda,
+                                gruppi: gruppi,
+                                esercizi: esercizi))),
+              ));
+        });
   }
 
   List<_GruppoSezione> _raggruppaPerGiorno(
@@ -282,16 +91,83 @@ class PaginaDettaglioScheda extends ConsumerWidget {
   }
 }
 
-List<Widget> _buildListaConSuperset(List<EsercizioInSchedaRemota> elementi) {
-  final sorted = [...elementi]..sort((a, b) {
-      final ga = a.supersetGruppo ?? 999;
-      final gb = b.supersetGruppo ?? 999;
-      return ga - gb;
-    });
+class _AvvioGiornata extends ConsumerStatefulWidget {
+  const _AvvioGiornata(
+      {required this.scheda, required this.gruppi, required this.esercizi});
+  final SchedaRemota scheda;
+  final List<_GruppoSezione> gruppi;
+  final List<EsercizioInSchedaRemota> esercizi;
+  @override
+  ConsumerState<_AvvioGiornata> createState() => _AvvioGiornataState();
+}
 
+class _AvvioGiornataState extends ConsumerState<_AvvioGiornata> {
+  bool attesa = false;
+  Future<void> avvia(String giorno) async {
+    if (attesa) return;
+    setState(() => attesa = true);
+    try {
+      final id = await ref
+          .read(gestoreSessioneAttiva.notifier)
+          .avviaDaSchedaRemota(widget.scheda, widget.esercizi, sezione: giorno);
+      if (!mounted) return;
+      final lista = widget.esercizi.indexed
+          .map((e) => EsercizioSessione.fromRemoto(e.$2, e.$1 + 1))
+          .toList();
+      Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+              builder: (_) => PaginaSessioneInCorso(
+                  sessioneId: id, scheda: widget.scheda, esercizi: lista)),
+          (r) => r.isFirst);
+    } catch (_) {
+      if (mounted) {
+        ref.invalidate(gestoreSessioneAttiva);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Avvio non riuscito. Controlla se hai una sessione in corso.')));
+      }
+    } finally {
+      if (mounted) setState(() => attesa = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sessione = ref.watch(gestoreSessioneAttiva);
+    final controller = DefaultTabController.of(context);
+    return ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          final g = widget.gruppi[controller.index];
+          final attiva = sessione.valueOrNull;
+          return FilledButton.icon(
+              onPressed: attesa ||
+                      sessione.isLoading ||
+                      controller.indexIsChanging
+                  ? null
+                  : sessione.hasError
+                      ? () => ref.invalidate(gestoreSessioneAttiva)
+                      : attiva != null
+                          ? () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) =>
+                                  PaginaSessioneInCorso(sessioneId: attiva.id)))
+                          : () => avvia(g.nome),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(
+                  sessione.hasError
+                      ? 'Riprova'
+                      : attiva != null
+                          ? 'Riprendi sessione in corso'
+                          : 'Avvia ${g.nome.toLowerCase()} · ${g.elementi.length} es.',
+                  textAlign: TextAlign.center));
+        });
+  }
+}
+
+List<Widget> _buildListaConSuperset(List<EsercizioInSchedaRemota> elementi) {
   final result = <Widget>[];
   int? lastGruppo;
-  for (final e in sorted) {
+  for (final e in elementi) {
     if (e.supersetGruppo != null && e.supersetGruppo != lastGruppo) {
       result.add(_SupersetHeader(gruppo: e.supersetGruppo!));
       lastGruppo = e.supersetGruppo;
@@ -343,7 +219,7 @@ class _TabSezioneEsercizi extends StatelessWidget {
     final colori = tema.colorScheme;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -409,7 +285,8 @@ class _SupersetHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Expanded(child: Divider(color: colore.withOpacity(0.3), thickness: 1)),
+          Expanded(
+              child: Divider(color: colore.withOpacity(0.3), thickness: 1)),
         ],
       ),
     );
@@ -426,205 +303,163 @@ class _RigaEsercizio extends StatelessWidget {
     final tema = Theme.of(context);
     final colori = tema.colorScheme;
     final haSuperset = elemento.supersetGruppo != null;
-    final coloreSuperset = haSuperset ? _supersetColor(elemento.supersetGruppo!) : null;
+    final coloreSuperset =
+        haSuperset ? _supersetColor(elemento.supersetGruppo!) : null;
 
     final ripsText = (elemento.ripetizioniSchema?.isNotEmpty == true)
-        ? elemento.ripetizioniSchema!
-        : '${elemento.ripetizioni} rep';
+        ? '${elemento.ripetizioniSchema} rip.'
+        : '${elemento.ripetizioni} rip.';
     final pesoText = (elemento.pesoSchema?.isNotEmpty == true)
-        ? elemento.pesoSchema!
+        ? (RegExp(r'^[0-9., /+×x-]+$').hasMatch(elemento.pesoSchema!)
+            ? '${elemento.pesoSchema} kg'
+            : elemento.pesoSchema!)
         : (elemento.pesoTarget != null && elemento.pesoTarget! > 0
             ? '${elemento.pesoTarget} kg'
             : null);
 
     return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(
-          color: haSuperset
-              ? coloreSuperset!.withOpacity(0.4)
-              : colori.onSurface.withOpacity(0.08),
-          width: haSuperset ? 1.5 : 1,
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: haSuperset
+                ? coloreSuperset!.withOpacity(0.4)
+                : colori.onSurface.withOpacity(0.08),
+            width: haSuperset ? 1.5 : 1,
+          ),
         ),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (haSuperset)
-              Container(
-                width: 4,
-                decoration: BoxDecoration(
-                  color: coloreSuperset,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(18),
-                    bottomLeft: Radius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => mostraEsercizio(context, elemento.nomeEsercizio,
+              url: elemento.immagineUrl, gruppo: elemento.gruppoMuscolare),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (haSuperset)
+                  Container(
+                    width: 4,
+                    decoration: BoxDecoration(
+                      color: coloreSuperset,
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(18),
+                        bottomLeft: Radius.circular(18),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: _ImmagineEsercizio(url: elemento.immagineUrl),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                elemento.nomeEsercizio,
-                                style: tema.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.1,
-                                ),
-                              ),
-                              if (elemento.gruppoMuscolare != null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  elemento.gruppoMuscolare!,
-                                  style: tema.textTheme.bodySmall?.copyWith(
-                                    color: colori.onSurface.withOpacity(0.65),
+                        Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: FotoEsercizio(
+                                  nome: elemento.nomeEsercizio,
+                                  url: elemento.immagineUrl,
+                                  gruppo: elemento.gruppoMuscolare),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    nomeVisibile(elemento.nomeEsercizio,
+                                        gruppo: elemento.gruppoMuscolare),
+                                    style: tema.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.1,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _ChipInfo(icona: Icons.repeat, testo: '${elemento.serie} serie'),
-                        _ChipInfo(icona: Icons.refresh, testo: ripsText),
-                        if (pesoText != null)
-                          _ChipInfo(icona: Icons.scale, testo: pesoText),
-                        if (elemento.recuperoSecondi != null)
-                          _ChipInfo(
-                            icona: Icons.timer_outlined,
-                            testo: _formatRecupero(elemento.recuperoSecondi!),
-                          ),
-                      ],
-                    ),
-                    if (elemento.note?.isNotEmpty == true) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(Icons.notes_rounded, size: 13, color: colori.onSurface.withOpacity(0.5)),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              elemento.note!,
-                              style: tema.textTheme.bodySmall?.copyWith(
-                                color: colori.onSurface.withOpacity(0.6),
-                                fontStyle: FontStyle.italic,
+                                  if (elemento.gruppoMuscolare != null) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      elemento.gruppoMuscolare!,
+                                      style: tema.textTheme.bodySmall?.copyWith(
+                                        color:
+                                            colori.onSurface.withOpacity(0.65),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _ChipInfo(
+                                icona: Icons.repeat,
+                                testo: '${elemento.serie} serie'),
+                            _ChipInfo(icona: Icons.refresh, testo: ripsText),
+                            if (pesoText != null)
+                              _ChipInfo(icona: Icons.scale, testo: pesoText),
+                            if (elemento.recuperoSecondi != null)
+                              _ChipInfo(
+                                icona: Icons.timer_outlined,
+                                testo:
+                                    _formatRecupero(elemento.recuperoSecondi!),
+                              ),
+                          ],
+                        ),
+                        if (elemento.note?.isNotEmpty == true) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Icon(Icons.notes_rounded,
+                                  size: 13,
+                                  color: colori.onSurface.withOpacity(0.5)),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  elemento.note!,
+                                  style: tema.textTheme.bodySmall?.copyWith(
+                                    color: colori.onSurface.withOpacity(0.6),
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
-                      ),
-                    ],
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ImmagineEsercizio extends StatelessWidget {
-  const _ImmagineEsercizio({this.url});
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    final colori = Theme.of(context).colorScheme;
-
-    Widget fallback() => Container(
-          width: 52,
-          height: 52,
-          color: colori.surfaceContainerHighest,
-          alignment: Alignment.center,
-          child:
-              Icon(Icons.fitness_center, color: colori.onSurface.withOpacity(0.55)),
-        );
-
-    if (url == null || url!.isEmpty) return fallback();
-
-    final String resolvedUrl;
-    if (url!.startsWith('http')) {
-      resolvedUrl = url!;
-    } else if (url!.startsWith('assets/')) {
-      return Image.asset(
-        url!,
-        width: 52,
-        height: 52,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => fallback(),
-      );
-    } else {
-      resolvedUrl = '$apiBaseUrl/${url!.replaceAll(RegExp(r'^/'), '')}';
-    }
-
-    return Image.network(
-      resolvedUrl,
-      width: 52,
-      height: 52,
-      fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => fallback(),
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
-        return Container(
-          width: 52,
-          height: 52,
-          color: colori.surfaceContainerHighest,
-          alignment: Alignment.center,
-          child: const SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
           ),
-        );
-      },
-    );
+        ));
   }
 }
 
 class _ChipInfo extends StatelessWidget {
-  const _ChipInfo({required this.icona, required this.testo, this.light = false});
+  const _ChipInfo({required this.icona, required this.testo});
 
   final IconData icona;
   final String testo;
-  final bool light;
 
   @override
   Widget build(BuildContext context) {
     final colori = Theme.of(context).colorScheme;
     final tema = Theme.of(context);
-    final fg = light ? Colors.white : colori.onSurface.withOpacity(0.75);
+    final fg = colori.onSurface.withOpacity(0.75);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: light ? Colors.white.withOpacity(0.16) : colori.surfaceContainerHighest,
+        color: colori.surfaceContainerLow,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: light ? Colors.white.withOpacity(0.28) : colori.onSurface.withOpacity(0.08),
+          color: colori.onSurface.withOpacity(0.08),
         ),
       ),
       child: Row(
@@ -636,79 +471,6 @@ class _ChipInfo extends StatelessWidget {
             testo,
             style: tema.textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w600,
-              color: light ? Colors.white : null,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BackChipScheda extends StatelessWidget {
-  const _BackChipScheda();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    if (!Navigator.of(context).canPop()) return const SizedBox.shrink();
-    return Material(
-      color: c.surfaceVariant.withOpacity(0.7),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: () => Navigator.of(context).maybePop(),
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(Icons.arrow_back_rounded,
-              size: 20, color: c.onSurface.withOpacity(0.85)),
-        ),
-      ),
-    );
-  }
-}
-
-class _BoxVuoto extends StatelessWidget {
-  const _BoxVuoto({
-    required this.titolo,
-    required this.descrizione,
-    required this.icona,
-  });
-
-  final String titolo;
-  final String descrizione;
-  final IconData icona;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final colori = tema.colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colori.primary.withOpacity(0.07),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colori.primary.withOpacity(0.18)),
-      ),
-      child: Column(
-        children: [
-          Icon(icona, size: 28, color: colori.primary),
-          const SizedBox(height: 10),
-          Text(
-            titolo,
-            textAlign: TextAlign.center,
-            style: tema.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            descrizione,
-            textAlign: TextAlign.center,
-            style: tema.textTheme.bodyMedium?.copyWith(
-              color: colori.onSurface.withOpacity(0.75),
             ),
           ),
         ],
